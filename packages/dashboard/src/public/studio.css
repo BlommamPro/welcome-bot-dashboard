@@ -105,3 +105,9 @@ svg{flex:none}.metrics svg,#studio h3 svg{color:var(--ink)}
 .log-style fieldset{margin:14px 0;border:1px solid var(--edge);border-radius:12px;min-width:0}
 .log-style legend{font-weight:600;padding:0 6px}
 .log-example{padding:14px;border-left:4px solid;border-radius:6px;margin-bottom:10px;background:#25262b;font-weight:700;overflow-wrap:anywhere}
+
+.log-example{font-size:13px;font-weight:400;display:flow-root}
+.log-example img{float:right;margin:0 0 6px 8px;border-radius:6px}
+.log-example blockquote{margin:10px 0;padding-left:10px;border-left:3px solid #51525b;color:#d1d2d6}
+.log-example small{display:block;margin-top:10px;font-size:11px}
+.log-example p{margin-bottom:6px}

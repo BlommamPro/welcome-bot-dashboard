@@ -413,7 +413,29 @@
                       <label>Color<input type="color" name="color_<%= id %>" value="<%= custom?.color || color %>" data-default="<%= color %>"></label>
                     </div>
                     <label>Título<input name="title_<%= id %>" maxlength="70" value="<%= custom?.title || title %>" data-default="<%= title %>"></label>
-                    <div class="log-example"></div>
+                    <div class="log-example">
+                      <% if (['members','moderation','voice'].includes(group) || ['grant','revoke'].includes(id)) { %>
+                        <img loading="lazy" src="<%= avatar %>" width="48" height="48" alt="">
+                      <% } %>
+                      <strong></strong>
+                      <blockquote>
+                        <% if (group==='messages') { %>
+                          <b>Canal</b> #general<br><b>Autor del mensaje</b> @Alex<br><b>Mensaje creado</b> hace 2 horas
+                        <% } else if (id==='join' || id==='leave') { %>
+                          <b>Usuario</b> @Alex<br><b>Cuenta creada</b> hace 4 meses<br><b>Miembros</b> 128
+                        <% } else if (id==='grant' || id==='revoke') { %>
+                          <b>Usuario</b> @Alex<br><b>Rol <%= id==='grant'?'añadido':'retirado' %></b> @Miembro<br><b>Motivo</b> Verificación
+                        <% } else if (id==='mute') { %>
+                          <b>Usuario</b> @Alex<br><b>Tiempo restante</b> en 10 minutos<br><b>Motivo</b> Mensajes repetidos
+                        <% } else if (group==='channels') { %>
+                          <b>Canal</b> #general<br><b>ID</b> 123456789012345678
+                        <% } else { %>
+                          <b>Servidor</b> <%= guild.name %><br><b>Evento</b> <%= title %>
+                        <% } %>
+                      </blockquote>
+                      <% if (id==='edit') { %><b>Antes</b><p>Nos vemos el lunes.</p><b>Después</b><p>Nos vemos el martes.</p><% } %>
+                      <small><%= ['grant','revoke','mute','audit','panel'].includes(id)?'@Moderación · ':'' %>hoy a las 12:09</small>
+                    </div>
                     <button type="button">Restablecer</button>
                   </fieldset>
                 <% } %>
@@ -952,7 +974,7 @@
       const example = box.querySelector('.log-example');
       const paintLog = () => {
         example.style.borderColor = color.value;
-        example.textContent = (icon.value || icon.dataset.default) + '  ' + (title.value || title.dataset.default);
+        example.querySelector('strong').textContent = (icon.value || icon.dataset.default) + '  ' + (title.value || title.dataset.default);
       };
       box.addEventListener('input',paintLog);
       box.querySelector('button').onclick = () => {

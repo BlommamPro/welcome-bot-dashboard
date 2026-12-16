@@ -102,8 +102,12 @@ export function watchMessages(client:Client,
         if (t==='MESSAGE_CREATE' || (before && before.body===after.body &&
           before.attachments.map(a=>a.id).join()===after.attachments.map(a=>a.id).join())) continue;
       }
-      const entry=item(deleted?'delete':'edit',{Canal,Mensaje:deleted?id:'[Ver mensaje](https://discord.com/channels/'+guild.id+'/'+d.channel_id+'/'+id+')',
+      const entry=item(deleted?'delete':'edit',{Canal,Mensaje:deleted?'`'+id+'`':'['+id+'](https://discord.com/channels/'+guild.id+'/'+d.channel_id+'/'+id+')',
         Autor:after.author==='desconocido'?'No disponible':'<@'+after.author+'> · '+after.author});
+      if (/^\d{17,20}$/.test(id)) {
+        const seconds = ((BigInt(id)>>22n)+1420070400000n)/1000n;
+        entry.fields['Mensaje creado']='<t:'+seconds+':R>';
+      }
       if (!enabled || (deleted && !before) || sending>=3) {
         entry.fields.Detalle = enabled && sending>=3 ? 'Límite de envíos' : 'Contenido no disponible';
         summary(guild,entry);

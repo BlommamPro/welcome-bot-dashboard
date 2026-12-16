@@ -6,18 +6,67 @@ const pending = new Set<string>();
 import { item, styles, type LogItem } from '../../../shared/src/logStyles.ts';
 const queues = new Map<string,LogItem[]>();
 
-export function formatLog(entry:LogItem, cfg:Settings) {
+const auditTrail = new Map<string,{time:number,actor:string,reason:string}[]>();
+function recordAudit(key:string,time:number,actor:string,reason:string) {
+  const events = (auditTrail.get(key) ?? []).filter(e=>Date.now()-e.time<5000);
+  if (auditTrail.size>=200) auditTrail.delete(auditTrail.keys().next().value!);
+  auditTrail.set(key,[...events.slice(-2),{time,actor,reason}]);
+}
+const relative = (time:number) => '<t:'+Math.floor(time/1000)+':R>';
+const code = (value:string) => '`'+value+'`';
+
+export function formatLog(entry:LogItem, cfg:Settings, guild?:Guild) {
   const [,icon,title,color] = styles[entry.kind];
   const custom = cfg.logStyles[entry.kind];
-  if (entry.fields.Aviso) return {title:'⚠️  Registro parcial',color:0xf59e0b,fields:[{name:'Aviso',value:entry.fields.Aviso,inline:false}],timestamp:new Date().toISOString()};
-  const fields = Object.entries(entry.fields).map(([name,value])=>({
-    name, value:value.length>1024 ? value.slice(0,1000)+'…' : value || 'Sin datos',
-    inline:!['Antes','Después','Contenido eliminado','Motivo'].includes(name)
-  }));
+  const values = {...entry.fields};
+  const time = entry.time ?? Date.now();
+  const subject = values.Miembro || values.Usuario || values.Autor || values.Objetivo || '';
+  const id = subject.match(/<@!?(\d+)>/)?.[1];
+  const member = id ? guild?.members.cache.get(id) : undefined;
+  const account = member?.user ?? (id ? guild?.client.users.cache.get(id) : undefined);
+  const thumbnail = entry.avatar || member?.displayAvatarURL({size:128}) || account?.displayAvatarURL({size:128});
+  if (entry.auditKey && guild && cfg.logGroups.split(',').includes('audit')) {
+    const matches = auditTrail.get(guild.id+':'+entry.auditKey)?.filter(e=>Math.abs(time-e.time)<2500);
+    if (matches?.length===1) {
+      values.Responsable = user(matches[0].actor);
+      if (matches[0].reason) values.Motivo = matches[0].reason;
+    }
+  }
+  const actorId = values.Responsable?.match(/<@(\d+)>/)?.[1];
+  const actor = actorId ? guild?.client.users.cache.get(actorId) : undefined;
+  const lines:string[]=[];
+  const fields:{name:string,value:string,inline:boolean}[]=[];
+  for (const [key,raw] of Object.entries(values)) {
+    let name=key, value=raw || 'Sin datos';
+    if (['Antes','Después','Contenido eliminado'].includes(key)) {
+      fields.push({name,value:value.length>1024?value.slice(0,1000)+'…':value,inline:false});
+      continue;
+    }
+    if (key==='Cuenta' && id) continue;
+    if (id && ['Miembro','Usuario','Autor','Objetivo'].includes(key)) {
+      name = key==='Autor'?'Autor del mensaje':key==='Objetivo'?key:'Usuario';
+      const tag = values.Cuenta || account?.tag;
+      value = tag ? '@'+tag+' (<@'+id+'>)' : '<@'+id+'>';
+    }
+    if (key==='Canal') {
+      const channelId=value.match(/<#(\d+)>/)?.[1];
+      const ch=channelId && guild?.channels.cache.get(channelId);
+      if (ch) value=ch.name+' ('+value+')';
+    }
+    if (key==='Mensaje') name='ID del mensaje';
+    if (key==='Responsable' && actorId) value='<@'+actorId+'>';
+    if (key==='ID') value=code(value);
+    lines.push('> **'+name+'** '+value.replace(/[\r\n]+/g,' ').slice(0,520));
+    if (id && ['Miembro','Usuario','Autor','Objetivo'].includes(key)) lines.push('> **ID** '+code(id));
+  }
   return {
-    title:(custom?.icon || icon)+'  '+(custom?.title || title),
-    color:parseInt((custom?.color || color).slice(1),16),
-    fields, timestamp:new Date(entry.time ?? Date.now()).toISOString()
+    title:values.Aviso?'⚠️ Registro parcial':(custom?.icon || icon)+'  '+(custom?.title || title),
+    color:values.Aviso?0xf59e0b:parseInt((custom?.color || color).slice(1),16),
+    description:lines.join('\n').slice(0,2900),
+    thumbnail:thumbnail ? {url:thumbnail} : undefined,
+    footer:actor ? {text:actor.tag,icon_url:actor.displayAvatarURL({size:64})} :
+      actorId ? {text:'Responsable · '+actorId} : undefined,
+    fields,timestamp:new Date(time).toISOString()
   };
 }
 import { watchMessages } from './messageHistory.ts';
@@ -43,8 +92,8 @@ async function deliver(guild: Guild, group: string, target: string, entries: Log
     let size = 0;
     const flush = () => hook!.send({username:now.logName, allowedMentions:{parse:[]}, files, embeds:embeds.splice(0)});
     for (const entry of entries) {
-      const embed = formatLog(entry,now);
-      const length = embed.title.length + embed.fields.reduce((n,f)=>n+f.name.length+f.value.length,0);
+      const embed = formatLog(entry,now,guild);
+      const length = embed.title.length + embed.description.length + (embed.footer?.text.length ?? 0) + embed.fields.reduce((n,f)=>n+f.name.length+f.value.length,0);
       if (embeds.length && (embeds.length===10 || size+length>5900)) {
         await flush();
         size = 0;
@@ -127,23 +176,48 @@ export function installLogs(c:Client) {
     const names:Record<string,string>={name:'Nombre',nick:'Apodo',topic:'Tema',color:'Color',permissions:'Permisos',
       communication_disabled_until:'Aislamiento', '$add':'Roles añadidos','$remove':'Roles retirados'};
     const changes=e.changes || [];
+    if (allowed.has(g.id) && e.targetId && e.executorId && configs.get(g.id)?.logGroups.split(',').includes('audit')) {
+      const remember = (suffix:string) => recordAudit(g.id+':'+e.targetId+':'+suffix,e.createdTimestamp,e.executorId!,e.reason||'');
+      for (const change of changes) {
+        if ((change.key==='$add'||change.key==='$remove') && Array.isArray(change.new)) {
+          for (const role of change.new) remember((change.key==='$add'?'grant:':'revoke:')+role.id);
+        }
+        if (change.key==='communication_disabled_until') remember('mute:'+ (change.new ? Date.parse(String(change.new)) : 0));
+        if (action==='ChannelUpdate' && change.key==='name') remember('name:'+change.new);
+      }
+    }
     if(changes.length) {
       for(const [side,label] of [['old','Antes'],['new','Después']] as const)
         fields[label]=changes.map(x=>(names[x.key] || x.key)+' · '+auditValue(x[side])).join('\n');
     }
     logEvent(g,item('audit',fields));
   });
-  c.on(Events.GuildMemberAdd,m=>logEvent(m.guild,item('join',{Miembro:user(m.id),Cuenta:m.user.tag})));
-  c.on(Events.GuildMemberRemove,m=>logEvent(m.guild,item('leave',{Miembro:user(m.id),Cuenta:m.user.tag})));
+  c.on(Events.GuildMemberAdd,m=>logEvent(m.guild,{
+    ...item('join',{Miembro:user(m.id),Cuenta:m.user.tag,'Cuenta creada':relative(m.user.createdTimestamp),Miembros:String(m.guild.memberCount)}),
+    avatar:m.displayAvatarURL({size:128})
+  }));
+  c.on(Events.GuildMemberRemove,m=>logEvent(m.guild,{
+    ...item('leave',{Miembro:user(m.id),Cuenta:m.user.tag,'Cuenta creada':relative(m.user.createdTimestamp),
+      ...(m.joinedTimestamp ? {'Se unió':relative(m.joinedTimestamp)} : {}),Miembros:String(m.guild.memberCount)}),
+    avatar:m.user.displayAvatarURL({size:128})
+  }));
   c.on(Events.GuildMemberUpdate,(a,b)=>{
     const Miembro=user(b.id);
     if(a.nickname!==b.nickname) logEvent(b.guild,item('nick',{Miembro,Antes:a.partial?'Sin datos':a.nickname||'Sin apodo',Después:b.nickname||'Sin apodo'}));
     if(!a.partial) for(const r of a.roles.cache.difference(b.roles.cache).values()) {
       const added=b.roles.cache.has(r.id);
-      logEvent(b.guild,item(added?'grant':'revoke',{Miembro,Rol:'<@&'+r.id+'>',Antes:added?'Sin el rol':'Con el rol',Después:added?'Con el rol':'Sin el rol'}));
+      const kind=added?'grant':'revoke';
+      logEvent(b.guild,{...item(kind,{Miembro,[added?'Rol añadido':'Rol retirado']:'<@&'+r.id+'>'}),
+        auditKey:b.id+':'+kind+':'+r.id, avatar:b.displayAvatarURL({size:128})});
     }
-    if(a.communicationDisabledUntilTimestamp!==b.communicationDisabledUntilTimestamp)
-      logEvent(b.guild,item('mute',{Miembro,Antes:a.partial?'Sin datos':until(a.communicationDisabledUntilTimestamp),Después:until(b.communicationDisabledUntilTimestamp)}));
+    if(a.communicationDisabledUntilTimestamp!==b.communicationDisabledUntilTimestamp) {
+      const expiry=b.communicationDisabledUntilTimestamp;
+      const active=expiry && expiry>Date.now();
+      logEvent(b.guild,{...item('mute',{Miembro,Estado:active?'Aislamiento activo':'Aislamiento finalizado',
+        ...(active ? {'Tiempo restante':relative(expiry),'Expiración':until(expiry)} : {}),
+        Antes:a.partial?'Sin datos':until(a.communicationDisabledUntilTimestamp),Después:until(expiry)}),
+        auditKey:b.id+':mute:'+(expiry||0),avatar:b.displayAvatarURL({size:128})});
+    }
   });
   c.on(Events.GuildBanAdd,b=>logEvent(b.guild,item('ban',{Usuario:user(b.user.id),Motivo:b.reason||'Sin motivo disponible'})));
   c.on(Events.GuildBanRemove,b=>logEvent(b.guild,item('unban',{Usuario:user(b.user.id)})));
@@ -156,12 +230,12 @@ export function installLogs(c:Client) {
   c.on(Events.ChannelDelete,ch=>{if('guild' in ch) logEvent(ch.guild,item('channelDelete',{Nombre:ch.name,ID:ch.id}));});
   c.on(Events.ChannelUpdate,(a,b)=>{
     if(!('guild' in b) || !('guild' in a)) return;
-    const fields:Record<string,string>={Canal:channel(b.id)};
+    const fields:Record<string,string>={Canal:channel(b.id),ID:b.id,Tipo:b.isVoiceBased()?'Voz':'Texto u otro'};
     if(a.name!==b.name) {fields.Antes=a.name;fields.Después=b.name;}
     else if('topic' in a && 'topic' in b && a.topic!==b.topic) {
       fields.Antes=a.topic||'Sin tema';fields.Después=b.topic||'Sin tema';
     } else fields.Detalle='Consulta la auditoría para ver el cambio.';
-    logEvent(b.guild,item('channelEdit',fields));
+    logEvent(b.guild,{...item('channelEdit',fields),auditKey:a.name!==b.name?b.id+':name:'+b.name:undefined});
   });
   c.on(Events.GuildRoleCreate,r=>logEvent(r.guild,item('roleNew',{Rol:r.name,ID:r.id})));
   c.on(Events.GuildRoleDelete,r=>logEvent(r.guild,item('roleDelete',{Rol:r.name,ID:r.id})));

@@ -1,9 +1,9 @@
 export const styles = {
-  join:['members','👋','Miembro nuevo','#2ecc71'],
-  leave:['members','🚪','Miembro salió del servidor','#f87171'],
+  join:['members','👋','Un usuario se ha unido','#2ecc71'],
+  leave:['members','🚪','Un usuario ha salido','#f87171'],
   nick:['members','🏷️','Cambio de apodo','#60a5fa'],
-  grant:['roles','➕','Rol asignado','#34d399'],
-  revoke:['roles','➖','Rol retirado','#fb923c'],
+  grant:['roles','➕','Rol añadido al usuario','#34d399'],
+  revoke:['roles','➖','Rol retirado del usuario','#fb923c'],
   roleNew:['roles','🎭','Rol creado','#14b8a6'],
   roleEdit:['roles','🎨','Rol modificado','#ad87ff'],
   roleDelete:['roles','❌','Rol eliminado','#e11d48'],
@@ -31,7 +31,7 @@ export const styles = {
 } as const;
 
 export type LogKind = keyof typeof styles;
-export type LogItem = {kind:LogKind, fields:Record<string,string>, time?:number};
+export type LogItem = {kind:LogKind, fields:Record<string,string>, time?:number, avatar?:string, auditKey?:string};
 export function item(kind:LogKind, fields:Record<string,string>):LogItem {
   return {kind,fields,time:Date.now()};
 }
