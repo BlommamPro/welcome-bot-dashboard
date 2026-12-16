@@ -1,39 +1,46 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <link rel="icon" href="<%= guild.icon ? 'https://cdn.discordapp.com/icons/' + guild.id + '/' + guild.icon + '.png?size=64' : botIcon %>" />
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script defer src="/static/theme.js"></script>
   <title><%= guild.name %> — Configuración</title>
   <link rel="stylesheet" href="/static/style.css" />
+  <link rel="stylesheet" href="/static/studio.css">
 </head>
-<body>
+<body class="designing">
   <header>
-    <a href="/guilds">← Volver</a>
+    <a href="/guilds"><span class="logo">W</span> Servidores</a>
     <h1><%= guild.name %></h1>
-    <span id="saveBadge" class="save-badge">✅ Todo guardado</span>
+    <span id="saveBadge" class="save-badge">Guardado</span>
+    <button type="submit" class="btn" form="configForm">Guardar cambios</button>
   </header>
 
-  <main class="layout-2col">
+  <%- include('studio') %>
+  <main class="layout-2col" id="settings">
     <div class="config-panel">
       <nav class="tabs">
         <div class="tab-group-title">Bienvenida</div>
-        <button type="button" class="tab active" data-tab="welcome-general">👋 General</button>
-        <button type="button" class="tab" data-tab="welcome-embed">📝 Embed</button>
-        <button type="button" class="tab" data-tab="welcome-card">🎨 Tarjeta</button>
-        <button type="button" class="tab" data-tab="welcome-avatar">👤 Avatar</button>
-        <button type="button" class="tab" data-tab="welcome-text">✏️ Textos</button>
+        <button type="button" class="tab active" data-tab="welcome-general">General</button>
+        <button type="button" class="tab" data-tab="welcome-embed">Embed</button>
+        <button type="button" class="tab" data-tab="welcome-card">Tarjeta</button>
+        <button type="button" class="tab" data-tab="welcome-avatar">Avatar</button>
+        <button type="button" class="tab" data-tab="welcome-text">Textos</button>
 
         <div class="tab-group-title">Automatización</div>
-        <button type="button" class="tab" data-tab="autorole">🎭 Auto-rol</button>
-        <button type="button" class="tab" data-tab="dm">✉️ DM</button>
-        <button type="button" class="tab" data-tab="verify">🔒 Verificación</button>
-        <button type="button" class="tab" data-tab="invites">📨 Invitaciones</button>
+        <button type="button" class="tab" data-tab="autorole">Auto-rol</button>
+        <button type="button" class="tab" data-tab="dm">DM</button>
+        <button type="button" class="tab" data-tab="verify">Verificación</button>
+        <button type="button" class="tab" data-tab="invites">Invitaciones</button>
 
+        <button type="button" class="tab" data-tab="logs">Registros</button>
         <div class="tab-group-title">Despedida</div>
-        <button type="button" class="tab" data-tab="goodbye-general">🚪 General</button>
-        <button type="button" class="tab" data-tab="goodbye-embed">📝 Embed</button>
-        <button type="button" class="tab" data-tab="goodbye-card">🎨 Tarjeta</button>
-        <button type="button" class="tab" data-tab="goodbye-avatar">👤 Avatar</button>
-        <button type="button" class="tab" data-tab="goodbye-text">✏️ Textos</button>
+        <button type="button" class="tab" data-tab="goodbye-general">General</button>
+        <button type="button" class="tab" data-tab="goodbye-embed">Embed</button>
+        <button type="button" class="tab" data-tab="goodbye-card">Tarjeta</button>
+        <button type="button" class="tab" data-tab="goodbye-avatar">Avatar</button>
+        <button type="button" class="tab" data-tab="goodbye-text">Textos</button>
       </nav>
 
       <form method="POST" enctype="multipart/form-data" id="configForm">
@@ -41,247 +48,272 @@
         <!-- ============ BIENVENIDA GENERAL ============ -->
         <section class="tab-panel active" data-panel="welcome-general">
           <div class="card">
-            <h2>👋 Bienvenida — General</h2>
+            <h2>Bienvenida — General</h2>
             <label><input type="checkbox" name="welcomeEnabled" <%= config.welcomeEnabled ? 'checked' : '' %> /> Activado</label>
             <label>Canales de bienvenida
               <input type="text" class="search-box" data-search-for="welcomeChannelList" placeholder="🔍 Buscar canal..." />
               <div id="welcomeChannelList" class="role-list"><p><small>Cargando...</small></p></div>
               <input type="hidden" name="welcomeChannel" id="welcomeChannel" value="<%= config.welcomeChannel ?? '' %>" />
             </label>
-            <label>Mensaje del embed
+            <label>Mensaje
               <textarea name="welcomeMessage" rows="3"><%= config.welcomeMessage ?? '' %></textarea>
-              <small>Variables: {user} {username} {server} {count} {inviter}</small>
+              <small>Pulsa una variable para insertarla en el mensaje.</small>
             </label>
             <label>Color del embed <input type="color" name="welcomeColor" value="<%= config.welcomeColor %>" /></label>
+            <label>Mensajes alternativos<textarea name="welcomeVariants" rows="3" placeholder="Una alternativa por línea"><%= config.welcomeVariants %></textarea></label>
+            <small>Se elige al azar entre el mensaje principal y hasta diez alternativas. Todos los canales reciben la misma versión.</small>
+            <label>Vista previa del mensaje<select id="welcomeChoice"><option>Principal</option></select></label>
+            <label><input type="checkbox" name="welcomePlain" <%= config.welcomePlain?'checked':'' %>> Texto simple con tarjeta opcional</label>
+            <small>El texto simple tiene prioridad sobre V2. Usa hasta 2000 caracteres. La tarjeta se controla desde Embed.</small>
             <button type="button" class="btn-test" data-type="welcome">🧪 Probar en Discord</button>
           </div>
         </section>
 
         <!-- ============ BIENVENIDA EMBED ============ -->
-        <section class="tab-panel" data-panel="welcome-embed">
+        <% for (const kind of ['welcome', 'goodbye']) { %>
+        <section class="tab-panel" data-panel="<%= kind %>-embed">
           <div class="card">
-            <h2>📝 Embed — Título y autor</h2>
-            <label>Título <input type="text" name="welcomeEmbedTitle" value="<%= config.welcomeEmbedTitle ?? '' %>" /></label>
-            <label>URL del título <input type="text" name="welcomeEmbedTitleUrl" value="<%= config.welcomeEmbedTitleUrl ?? '' %>" /></label>
+            <h2>Discord Components V2</h2>
+            <label><input type="checkbox" name="<%= kind %>V2" <%= config[kind+'V2']?'checked':'' %>> Usar contenedor V2</label>
+            <small>El color, título, mensaje, miniatura, tarjeta y pie se comparten con el diseño clásico. Los iconos de autor y pie son exclusivos del clásico. Las menciones V2 no notifican.</small>
+            <label><input type="checkbox" name="<%= kind %>First" <%= config[kind+'First']?'checked':'' %>> Galería antes del texto</label>
+            <label><input type="checkbox" name="<%= kind %>Divider" <%= config[kind+'Divider']?'checked':'' %>> Separador</label>
+            <label>Galería · hasta 5 imágenes HTTPS, una por línea<textarea rows="3" name="<%= kind %>Gallery" placeholder="https://ejemplo.com/banner.png"><%= config[kind+'Gallery'] %></textarea></label>
+            <label>Botones · hasta 5 enlaces, uno por línea<textarea name="<%= kind %>Links" placeholder="Reglas | https://ejemplo.com/reglas"><%= config[kind+'Links'] %></textarea></label>
+          </div>
+          <div class="card">
+            <h2>Embed — Título y autor</h2>
+            <label>Título <input type="text" name="<%= kind %>EmbedTitle" value="<%= config[kind + 'EmbedTitle'] ?? '' %>" /></label>
+            <label>URL del título <input type="text" name="<%= kind %>EmbedTitleUrl" value="<%= config[kind + 'EmbedTitleUrl'] ?? '' %>" /></label>
             <div class="form-row">
-              <label>Autor <input type="text" name="welcomeEmbedAuthorName" value="<%= config.welcomeEmbedAuthorName ?? '' %>" /></label>
-              <label>Autor icono <input type="text" name="welcomeEmbedAuthorIcon" value="<%= config.welcomeEmbedAuthorIcon ?? '' %>" /></label>
+              <label>Autor <input type="text" name="<%= kind %>EmbedAuthorName" value="<%= config[kind + 'EmbedAuthorName'] ?? '' %>" /></label>
+              <label>Autor icono <input type="text" name="<%= kind %>EmbedAuthorIcon" value="<%= config[kind + 'EmbedAuthorIcon'] ?? '' %>" /></label>
             </div>
           </div>
           <div class="card">
-            <h2>📝 Embed — Thumbnail y footer</h2>
-            <label>Thumbnail <input type="text" name="welcomeEmbedThumbnail" value="<%= config.welcomeEmbedThumbnail ?? '' %>" /></label>
+            <h2>Embed — Thumbnail y footer</h2>
+            <label>Thumbnail <input type="text" name="<%= kind %>EmbedThumbnail" value="<%= config[kind + 'EmbedThumbnail'] ?? '' %>" /></label>
             <div class="form-row">
-              <label>Footer <input type="text" name="welcomeEmbedFooter" value="<%= config.welcomeEmbedFooter ?? '' %>" /></label>
-              <label>Footer icono <input type="text" name="welcomeEmbedFooterIcon" value="<%= config.welcomeEmbedFooterIcon ?? '' %>" /></label>
+              <label>Footer <input type="text" name="<%= kind %>EmbedFooter" value="<%= config[kind + 'EmbedFooter'] ?? '' %>" /></label>
+              <label>Footer icono <input type="text" name="<%= kind %>EmbedFooterIcon" value="<%= config[kind + 'EmbedFooterIcon'] ?? '' %>" /></label>
             </div>
-            <label><input type="checkbox" name="welcomeEmbedTimestamp" <%= config.welcomeEmbedTimestamp ? 'checked' : '' %> /> Timestamp</label>
-            <label><input type="checkbox" name="welcomeEmbedShowCard" <%= config.welcomeEmbedShowCard ? 'checked' : '' %> /> Mostrar tarjeta</label>
+            <label><input type="checkbox" name="<%= kind %>EmbedTimestamp" <%= config[kind + 'EmbedTimestamp'] ? 'checked' : '' %> /> Timestamp</label>
+            <label><input type="checkbox" name="<%= kind %>EmbedShowCard" <%= config[kind + 'EmbedShowCard'] ? 'checked' : '' %> /> Mostrar tarjeta</label>
           </div>
         </section>
 
         <!-- ============ BIENVENIDA TARJETA ============ -->
-        <section class="tab-panel" data-panel="welcome-card">
+        <section class="tab-panel" data-panel="<%= kind %>-card">
           <div class="card">
-            <h2>🎨 Presets</h2>
+            <h2>Plantillas</h2>
             <div class="preset-grid">
-              <button type="button" class="preset-btn" data-preset="gaming" data-prefix="welcome">🎮 Gaming</button>
-              <button type="button" class="preset-btn" data-preset="elegant" data-prefix="welcome">✨ Elegante</button>
-              <button type="button" class="preset-btn" data-preset="kawaii" data-prefix="welcome">🌸 Kawaii</button>
-              <button type="button" class="preset-btn" data-preset="minimal" data-prefix="welcome">◾ Minimalista</button>
-              <button type="button" class="preset-btn" data-preset="discord" data-prefix="welcome">💬 Discord</button>
-              <button type="button" class="preset-btn" data-preset="cyberpunk" data-prefix="welcome">🌃 Cyberpunk</button>
+              <button type="button" class="preset-btn" data-preset="gaming" data-prefix="<%= kind %>">🎮 Gaming</button>
+              <button type="button" class="preset-btn" data-preset="elegant" data-prefix="<%= kind %>">✨ Elegante</button>
+              <button type="button" class="preset-btn" data-preset="kawaii" data-prefix="<%= kind %>">🌸 Kawaii</button>
+              <button type="button" class="preset-btn" data-preset="minimal" data-prefix="<%= kind %>">◾ Minimalista</button>
+              <button type="button" class="preset-btn" data-preset="discord" data-prefix="<%= kind %>">💬 Discord</button>
+              <button type="button" class="preset-btn" data-preset="cyberpunk" data-prefix="<%= kind %>">🌃 Cyberpunk</button>
             </div>
           </div>
 
           <div class="card">
-            <h2>🎨 Layout</h2>
+            <h2>Composición</h2>
+            <label>Efecto de fondo<select name="<%= kind %>CardEffect">
+              <% for (const [code, label] of Object.entries({none:'Sin efecto',orbit:'Órbitas',wave:'Ondas',stars:'Constelación'})) { %>
+                <option value="<%= code %>" <%= config[kind+'CardEffect'] === code ? 'selected' : '' %>><%= label %></option>
+              <% } %>
+            </select></label>
             <label>Estilo
-              <select name="welcomeCardLayout">
-                <option value="centered" <%= config.welcomeCardLayout === 'centered' ? 'selected' : '' %>>Centrado</option>
-                <option value="horizontal" <%= config.welcomeCardLayout === 'horizontal' ? 'selected' : '' %>>Horizontal</option>
-                <option value="minimal" <%= config.welcomeCardLayout === 'minimal' ? 'selected' : '' %>>Minimal</option>
-                <option value="banner" <%= config.welcomeCardLayout === 'banner' ? 'selected' : '' %>>Banner</option>
+              <select name="<%= kind %>CardLayout">
+                <option value="centered" <%= config[kind + 'CardLayout'] === 'centered' ? 'selected' : '' %>>Centrado</option>
+                <option value="horizontal" <%= config[kind + 'CardLayout'] === 'horizontal' ? 'selected' : '' %>>Horizontal</option>
+                <option value="minimal" <%= config[kind + 'CardLayout'] === 'minimal' ? 'selected' : '' %>>Minimal</option>
+                <option value="banner" <%= config[kind + 'CardLayout'] === 'banner' ? 'selected' : '' %>>Banner</option>
               </select>
             </label>
             <div class="form-row">
-              <label>Ancho <input type="number" name="welcomeCardWidth" value="<%= config.welcomeCardWidth %>" /></label>
-              <label>Alto <input type="number" name="welcomeCardHeight" value="<%= config.welcomeCardHeight %>" /></label>
+              <label>Ancho <input type="number" name="<%= kind %>CardWidth" value="<%= config[kind + 'CardWidth'] %>" /></label>
+              <label>Alto <input type="number" name="<%= kind %>CardHeight" value="<%= config[kind + 'CardHeight'] %>" /></label>
             </div>
           </div>
 
           <div class="card">
-            <h2>🎨 Paletas de colores</h2>
+            <h2>Paletas de colores</h2>
             <div class="palette-grid">
-              <button type="button" class="palette-btn" data-palette="discord" data-prefix="welcome">
+              <button type="button" class="palette-btn" data-palette="discord" data-prefix="<%= kind %>">
                 <span class="swatch" style="background:linear-gradient(135deg,#5865F2,#EB459E)"></span> Discord
               </button>
-              <button type="button" class="palette-btn" data-palette="cyberpunk" data-prefix="welcome">
+              <button type="button" class="palette-btn" data-palette="cyberpunk" data-prefix="<%= kind %>">
                 <span class="swatch" style="background:linear-gradient(135deg,#F0DB4F,#FF00FF)"></span> Cyberpunk
               </button>
-              <button type="button" class="palette-btn" data-palette="pastel" data-prefix="welcome">
+              <button type="button" class="palette-btn" data-palette="pastel" data-prefix="<%= kind %>">
                 <span class="swatch" style="background:linear-gradient(135deg,#FFB3BA,#BAE1FF)"></span> Pastel
               </button>
-              <button type="button" class="palette-btn" data-palette="neon" data-prefix="welcome">
+              <button type="button" class="palette-btn" data-palette="neon" data-prefix="<%= kind %>">
                 <span class="swatch" style="background:linear-gradient(135deg,#00FFB2,#FF006E)"></span> Neón
               </button>
-              <button type="button" class="palette-btn" data-palette="minimal" data-prefix="welcome">
+              <button type="button" class="palette-btn" data-palette="minimal" data-prefix="<%= kind %>">
                 <span class="swatch" style="background:linear-gradient(135deg,#2b2d31,#dbdee1)"></span> Minimal
               </button>
-              <button type="button" class="palette-btn" data-palette="sunset" data-prefix="welcome">
+              <button type="button" class="palette-btn" data-palette="sunset" data-prefix="<%= kind %>">
                 <span class="swatch" style="background:linear-gradient(135deg,#FF6B6B,#FFD93D)"></span> Sunset
               </button>
             </div>
           </div>
 
           <div class="card">
-            <h2>🎨 Fondo</h2>
+            <h2>Fondo</h2>
             <label>Tipo
-              <select name="welcomeCardBgType">
-                <option value="solid" <%= config.welcomeCardBgType === 'solid' ? 'selected' : '' %>>Sólido</option>
-                <option value="linear" <%= config.welcomeCardBgType === 'linear' ? 'selected' : '' %>>Degradado lineal</option>
-                <option value="radial" <%= config.welcomeCardBgType === 'radial' ? 'selected' : '' %>>Degradado radial</option>
+              <select name="<%= kind %>CardBgType">
+                <option value="solid" <%= config[kind + 'CardBgType'] === 'solid' ? 'selected' : '' %>>Sólido</option>
+                <option value="linear" <%= config[kind + 'CardBgType'] === 'linear' ? 'selected' : '' %>>Degradado lineal</option>
+                <option value="radial" <%= config[kind + 'CardBgType'] === 'radial' ? 'selected' : '' %>>Degradado radial</option>
               </select>
             </label>
             <div class="form-row">
-              <label>Color 1 <input type="color" name="welcomeCardBgColor" value="<%= config.welcomeCardBgColor %>" /></label>
-              <label>Color 2 <input type="color" name="welcomeCardBgColor2" value="<%= config.welcomeCardBgColor2 %>" /></label>
+              <label>Color 1 <input type="color" name="<%= kind %>CardBgColor" value="<%= config[kind + 'CardBgColor'] %>" /></label>
+              <label>Color 2 <input type="color" name="<%= kind %>CardBgColor2" value="<%= config[kind + 'CardBgColor2'] %>" /></label>
             </div>
-            <label>Ángulo <input type="number" name="welcomeCardBgAngle" value="<%= config.welcomeCardBgAngle %>" min="0" max="360" /></label>
-            <label>Blur de fondo <input type="number" name="welcomeCardBlur" value="<%= config.welcomeCardBlur %>" min="0" max="50" /></label>
+            <label>Ángulo <input type="number" name="<%= kind %>CardBgAngle" value="<%= config[kind + 'CardBgAngle'] %>" min="0" max="360" /></label>
+            <label>Desenfoque <input type="number" name="<%= kind %>CardBlur" value="<%= config[kind + 'CardBlur'] %>" min="0" max="50" /></label>
             <div class="form-row">
-              <label>Overlay color <input type="color" name="welcomeCardOverlayColor" value="<%= config.welcomeCardOverlayColor %>" /></label>
-              <label>Overlay opacidad <input type="number" step="0.05" min="0" max="1" name="welcomeCardOverlayOpacity" value="<%= config.welcomeCardOverlayOpacity %>" /></label>
+              <label>Color de capa <input type="color" name="<%= kind %>CardOverlayColor" value="<%= config[kind + 'CardOverlayColor'] %>" /></label>
+              <label>Opacidad <input type="number" step="0.05" min="0" max="1" name="<%= kind %>CardOverlayOpacity" value="<%= config[kind + 'CardOverlayOpacity'] %>" /></label>
             </div>
-            <label>Imagen de fondo <input type="file" name="welcomeImage" accept="image/*" /></label>
-            <% if (config.welcomeImage) { %>
+            <label>Imagen de fondo <input type="file" name="<%= kind %>Image" accept="image/*" /></label>
+            <% if (config[kind + 'Image']) { %>
               <div>
-                <img class="preview" src="/uploads/<%= config.welcomeImage %>" style="max-width:200px" />
-                <label><input type="checkbox" name="removeWelcomeImage" /> Eliminar imagen</label>
+                <img class="preview" src="/uploads/<%= config[kind + 'Image'] %>" style="max-width:200px" />
+                <label><input type="checkbox" name="remove<%= kind === "welcome" ? "Welcome" : "Goodbye" %>Image" /> Eliminar imagen</label>
               </div>
             <% } %>
           </div>
 
           <div class="card">
-            <h2>🎨 Marco</h2>
-            <label><input type="checkbox" name="welcomeCardBorderEnabled" <%= config.welcomeCardBorderEnabled ? 'checked' : '' %> /> Activar marco</label>
+            <h2>Marco</h2>
+            <label><input type="checkbox" name="<%= kind %>CardBorderEnabled" <%= config[kind + 'CardBorderEnabled'] ? 'checked' : '' %> /> Activar marco</label>
             <div class="form-row">
-              <label>Color <input type="color" name="welcomeCardBorderColor" value="<%= config.welcomeCardBorderColor %>" /></label>
-              <label>Grosor <input type="number" name="welcomeCardBorderWidth" value="<%= config.welcomeCardBorderWidth %>" min="0" max="20" /></label>
+              <label>Color <input type="color" name="<%= kind %>CardBorderColor" value="<%= config[kind + 'CardBorderColor'] %>" /></label>
+              <label>Grosor <input type="number" name="<%= kind %>CardBorderWidth" value="<%= config[kind + 'CardBorderWidth'] %>" min="0" max="20" /></label>
             </div>
-            <label>Radio esquinas <input type="number" name="welcomeCardBorderRadius" value="<%= config.welcomeCardBorderRadius %>" min="0" max="80" /></label>
+            <label>Radio esquinas <input type="number" name="<%= kind %>CardBorderRadius" value="<%= config[kind + 'CardBorderRadius'] %>" min="0" max="80" /></label>
           </div>
 
           <div class="card">
-            <h2>🎨 Watermark</h2>
-            <label><input type="checkbox" name="welcomeCardWatermarkEnabled" <%= config.welcomeCardWatermarkEnabled ? 'checked' : '' %> /> Activar</label>
+            <h2>Marca de agua</h2>
+            <label><input type="checkbox" name="<%= kind %>CardWatermarkEnabled" <%= config[kind + 'CardWatermarkEnabled'] ? 'checked' : '' %> /> Activar</label>
             <div class="form-row">
-              <label>Tamaño <input type="number" name="welcomeCardWatermarkSize" value="<%= config.welcomeCardWatermarkSize %>" /></label>
+              <label>Tamaño <input type="number" name="<%= kind %>CardWatermarkSize" value="<%= config[kind + 'CardWatermarkSize'] %>" /></label>
               <label>Posición
-                <select name="welcomeCardWatermarkPos">
-                  <option value="top-left" <%= config.welcomeCardWatermarkPos === 'top-left' ? 'selected' : '' %>>Arriba izq</option>
-                  <option value="top-right" <%= config.welcomeCardWatermarkPos === 'top-right' ? 'selected' : '' %>>Arriba der</option>
-                  <option value="bottom-left" <%= config.welcomeCardWatermarkPos === 'bottom-left' ? 'selected' : '' %>>Abajo izq</option>
-                  <option value="bottom-right" <%= config.welcomeCardWatermarkPos === 'bottom-right' ? 'selected' : '' %>>Abajo der</option>
+                <select name="<%= kind %>CardWatermarkPos">
+                  <option value="top-left" <%= config[kind + 'CardWatermarkPos'] === 'top-left' ? 'selected' : '' %>>Arriba izq</option>
+                  <option value="top-right" <%= config[kind + 'CardWatermarkPos'] === 'top-right' ? 'selected' : '' %>>Arriba der</option>
+                  <option value="bottom-left" <%= config[kind + 'CardWatermarkPos'] === 'bottom-left' ? 'selected' : '' %>>Abajo izq</option>
+                  <option value="bottom-right" <%= config[kind + 'CardWatermarkPos'] === 'bottom-right' ? 'selected' : '' %>>Abajo der</option>
                 </select>
               </label>
             </div>
-            <label>Opacidad <input type="number" step="0.05" min="0" max="1" name="welcomeCardWatermarkOpacity" value="<%= config.welcomeCardWatermarkOpacity %>" /></label>
+            <label>Opacidad <input type="number" step="0.05" min="0" max="1" name="<%= kind %>CardWatermarkOpacity" value="<%= config[kind + 'CardWatermarkOpacity'] %>" /></label>
           </div>
         </section>
 
         <!-- ============ BIENVENIDA AVATAR ============ -->
-        <section class="tab-panel" data-panel="welcome-avatar">
+        <section class="tab-panel" data-panel="<%= kind %>-avatar">
           <div class="card">
-            <h2>👤 Avatar</h2>
+            <h2>Avatar</h2>
             <div class="form-row-3">
-              <label>Tamaño <input type="number" name="welcomeCardAvatarSize" value="<%= config.welcomeCardAvatarSize %>" /></label>
-              <label>Posición X <input type="number" name="welcomeCardAvatarX" value="<%= config.welcomeCardAvatarX %>" /></label>
-              <label>Posición Y <input type="number" name="welcomeCardAvatarY" value="<%= config.welcomeCardAvatarY %>" /></label>
+              <label>Tamaño <input type="number" name="<%= kind %>CardAvatarSize" value="<%= config[kind + 'CardAvatarSize'] %>" /></label>
+              <label>Posición X <input type="number" name="<%= kind %>CardAvatarX" value="<%= config[kind + 'CardAvatarX'] %>" /></label>
+              <label>Posición Y <input type="number" name="<%= kind %>CardAvatarY" value="<%= config[kind + 'CardAvatarY'] %>" /></label>
             </div>
             <div class="form-row">
-              <label>Borde ancho <input type="number" name="welcomeCardAvatarBorderW" value="<%= config.welcomeCardAvatarBorderW %>" /></label>
-              <label>Color borde <input type="color" name="welcomeCardAvatarBorder" value="<%= config.welcomeCardAvatarBorder %>" /></label>
+              <label>Borde ancho <input type="number" name="<%= kind %>CardAvatarBorderW" value="<%= config[kind + 'CardAvatarBorderW'] %>" /></label>
+              <label>Color borde <input type="color" name="<%= kind %>CardAvatarBorder" value="<%= config[kind + 'CardAvatarBorder'] %>" /></label>
             </div>
-            <label><input type="checkbox" name="welcomeCardAvatarRound" <%= config.welcomeCardAvatarRound ? 'checked' : '' %> /> Redondo</label>
+            <label><input type="checkbox" name="<%= kind %>CardAvatarRound" <%= config[kind + 'CardAvatarRound'] ? 'checked' : '' %> /> Redondo</label>
           </div>
         </section>
 
         <!-- ============ BIENVENIDA TEXTOS ============ -->
-        <section class="tab-panel" data-panel="welcome-text">
+        <section class="tab-panel" data-panel="<%= kind %>-text">
           <div class="card">
-            <h2>✏️ Nombre de usuario</h2>
-            <label><input type="checkbox" name="welcomeCardUsername" <%= config.welcomeCardUsername ? 'checked' : '' %> /> Mostrar</label>
+            <h2>Nombre de usuario</h2>
+            <label>Nombre personalizado en la tarjeta<input type="text" maxlength="100" name="<%= kind %>CardName" value="<%= config[kind+'CardName'] %>"></label>
+            <label><input type="checkbox" name="<%= kind %>CardUsername" <%= config[kind + 'CardUsername'] ? 'checked' : '' %> /> Mostrar</label>
             <div class="form-row">
-              <label>Color <input type="color" name="welcomeCardUsernameColor" value="<%= config.welcomeCardUsernameColor %>" /></label>
-              <label>Tamaño <input type="number" name="welcomeCardUsernameSize" value="<%= config.welcomeCardUsernameSize %>" /></label>
+              <label>Color <input type="color" name="<%= kind %>CardUsernameColor" value="<%= config[kind + 'CardUsernameColor'] %>" /></label>
+              <label>Tamaño <input type="number" name="<%= kind %>CardUsernameSize" value="<%= config[kind + 'CardUsernameSize'] %>" /></label>
             </div>
             <label>Fuente
-              <select name="welcomeCardUsernameFont">
-                <% ['Inter','Poppins','Montserrat','Roboto','RobotoMono'].forEach(f => { %>
-                  <option value="<%= f %>" <%= config.welcomeCardUsernameFont === f ? 'selected' : '' %>><%= f %></option>
+              <select name="<%= kind %>CardUsernameFont">
+                <% ['Inter','Montserrat','Roboto','RobotoMono'].forEach(f => { %>
+                  <option value="<%= f %>" <%= config[kind + 'CardUsernameFont'] === f ? 'selected' : '' %>><%= f %></option>
                 <% }) %>
               </select>
             </label>
             <div class="form-row">
-              <label>Posición X <input type="number" name="welcomeCardUsernameX" value="<%= config.welcomeCardUsernameX %>" /></label>
-              <label>Posición Y <input type="number" name="welcomeCardUsernameY" value="<%= config.welcomeCardUsernameY %>" /></label>
+              <label>Posición X <input type="number" name="<%= kind %>CardUsernameX" value="<%= config[kind + 'CardUsernameX'] %>" /></label>
+              <label>Posición Y <input type="number" name="<%= kind %>CardUsernameY" value="<%= config[kind + 'CardUsernameY'] %>" /></label>
             </div>
-            <label><input type="checkbox" name="welcomeCardUsernameShadow" <%= config.welcomeCardUsernameShadow ? 'checked' : '' %> /> Sombra</label>
+            <label><input type="checkbox" name="<%= kind %>CardUsernameShadow" <%= config[kind + 'CardUsernameShadow'] ? 'checked' : '' %> /> Sombra</label>
           </div>
 
           <div class="card">
-            <h2>✏️ Título</h2>
-            <label>Texto <input type="text" name="welcomeCardTitle" value="<%= config.welcomeCardTitle %>" /></label>
+            <h2>Título</h2>
+            <label>Texto <input type="text" name="<%= kind %>CardTitle" value="<%= config[kind + 'CardTitle'] %>" /></label>
             <div class="form-row">
-              <label>Color <input type="color" name="welcomeCardTitleColor" value="<%= config.welcomeCardTitleColor %>" /></label>
-              <label>Tamaño <input type="number" name="welcomeCardTitleSize" value="<%= config.welcomeCardTitleSize %>" /></label>
+              <label>Color <input type="color" name="<%= kind %>CardTitleColor" value="<%= config[kind + 'CardTitleColor'] %>" /></label>
+              <label>Tamaño <input type="number" name="<%= kind %>CardTitleSize" value="<%= config[kind + 'CardTitleSize'] %>" /></label>
             </div>
             <label>Fuente
-              <select name="welcomeCardTitleFont">
-                <% ['Inter','Poppins','Montserrat','Roboto','RobotoMono'].forEach(f => { %>
-                  <option value="<%= f %>" <%= config.welcomeCardTitleFont === f ? 'selected' : '' %>><%= f %></option>
+              <select name="<%= kind %>CardTitleFont">
+                <% ['Inter','Montserrat','Roboto','RobotoMono'].forEach(f => { %>
+                  <option value="<%= f %>" <%= config[kind + 'CardTitleFont'] === f ? 'selected' : '' %>><%= f %></option>
                 <% }) %>
               </select>
             </label>
             <div class="form-row">
-              <label>Posición X <input type="number" name="welcomeCardTitleX" value="<%= config.welcomeCardTitleX %>" /></label>
-              <label>Posición Y <input type="number" name="welcomeCardTitleY" value="<%= config.welcomeCardTitleY %>" /></label>
+              <label>Posición X <input type="number" name="<%= kind %>CardTitleX" value="<%= config[kind + 'CardTitleX'] %>" /></label>
+              <label>Posición Y <input type="number" name="<%= kind %>CardTitleY" value="<%= config[kind + 'CardTitleY'] %>" /></label>
             </div>
-            <label><input type="checkbox" name="welcomeCardTitleShadow" <%= config.welcomeCardTitleShadow ? 'checked' : '' %> /> Sombra</label>
+            <label><input type="checkbox" name="<%= kind %>CardTitleShadow" <%= config[kind + 'CardTitleShadow'] ? 'checked' : '' %> /> Sombra</label>
             <div class="form-row">
-              <label>Color sombra <input type="color" name="welcomeCardTitleShadowColor" value="<%= config.welcomeCardTitleShadowColor %>" /></label>
-              <label>Blur sombra <input type="number" name="welcomeCardTitleShadowBlur" value="<%= config.welcomeCardTitleShadowBlur %>" /></label>
+              <label>Color sombra <input type="color" name="<%= kind %>CardTitleShadowColor" value="<%= config[kind + 'CardTitleShadowColor'] %>" /></label>
+              <label>Blur sombra <input type="number" name="<%= kind %>CardTitleShadowBlur" value="<%= config[kind + 'CardTitleShadowBlur'] %>" /></label>
             </div>
           </div>
 
           <div class="card">
-            <h2>✏️ Subtítulo</h2>
-            <label>Texto <input type="text" name="welcomeCardSubtitle" value="<%= config.welcomeCardSubtitle %>" /></label>
+            <h2>Subtítulo</h2>
+            <label>Texto <input type="text" name="<%= kind %>CardSubtitle" value="<%= config[kind + 'CardSubtitle'] %>" /></label>
             <div class="form-row">
-              <label>Color <input type="color" name="welcomeCardSubtitleColor" value="<%= config.welcomeCardSubtitleColor %>" /></label>
-              <label>Tamaño <input type="number" name="welcomeCardSubtitleSize" value="<%= config.welcomeCardSubtitleSize %>" /></label>
+              <label>Color <input type="color" name="<%= kind %>CardSubtitleColor" value="<%= config[kind + 'CardSubtitleColor'] %>" /></label>
+              <label>Tamaño <input type="number" name="<%= kind %>CardSubtitleSize" value="<%= config[kind + 'CardSubtitleSize'] %>" /></label>
             </div>
             <label>Fuente
-              <select name="welcomeCardSubtitleFont">
-                <% ['Inter','Poppins','Montserrat','Roboto','RobotoMono'].forEach(f => { %>
-                  <option value="<%= f %>" <%= config.welcomeCardSubtitleFont === f ? 'selected' : '' %>><%= f %></option>
+              <select name="<%= kind %>CardSubtitleFont">
+                <% ['Inter','Montserrat','Roboto','RobotoMono'].forEach(f => { %>
+                  <option value="<%= f %>" <%= config[kind + 'CardSubtitleFont'] === f ? 'selected' : '' %>><%= f %></option>
                 <% }) %>
               </select>
             </label>
             <div class="form-row">
-              <label>Posición X <input type="number" name="welcomeCardSubtitleX" value="<%= config.welcomeCardSubtitleX %>" /></label>
-              <label>Posición Y <input type="number" name="welcomeCardSubtitleY" value="<%= config.welcomeCardSubtitleY %>" /></label>
+              <label>Posición X <input type="number" name="<%= kind %>CardSubtitleX" value="<%= config[kind + 'CardSubtitleX'] %>" /></label>
+              <label>Posición Y <input type="number" name="<%= kind %>CardSubtitleY" value="<%= config[kind + 'CardSubtitleY'] %>" /></label>
             </div>
-            <label><input type="checkbox" name="welcomeCardSubtitleShadow" <%= config.welcomeCardSubtitleShadow ? 'checked' : '' %> /> Sombra</label>
+            <label><input type="checkbox" name="<%= kind %>CardSubtitleShadow" <%= config[kind + 'CardSubtitleShadow'] ? 'checked' : '' %> /> Sombra</label>
+            <div class="form-row"><label>Color sombra<input type="color" name="<%= kind %>CardSubtitleShadowColor" value="<%= config[kind + 'CardSubtitleShadowColor'] %>"></label>
+            <label>Desenfoque<input type="number" min="0" max="50" name="<%= kind %>CardSubtitleShadowBlur" value="<%= config[kind + 'CardSubtitleShadowBlur'] %>"></label></div>
           </div>
         </section>
-
+        <% } %>
         <!-- ============ AUTOROLE ============ -->
         <section class="tab-panel" data-panel="autorole">
           <div class="card">
-            <h2>🎭 Auto-rol al entrar</h2>
+            <h2>Auto-rol al entrar</h2>
             <label><input type="checkbox" name="welcomeAutoRoleEnabled" <%= config.welcomeAutoRoleEnabled ? 'checked' : '' %> /> Activado</label>
+            <label><input type="checkbox" name="rolesAfterVerification" <%= config.rolesAfterVerification ? 'checked' : '' %>> Esperar a la verificación</label>
+            <small>Solo se muestran roles que el bot puede asignar.</small>
             <label>Roles a asignar
               <input type="text" class="search-box" data-search-for="autoRoleList" placeholder="🔍 Buscar rol..." />
               <div id="autoRoleList" class="role-list"><p><small>Cargando...</small></p></div>
@@ -293,10 +325,10 @@
         <!-- ============ DM ============ -->
         <section class="tab-panel" data-panel="dm">
           <div class="card">
-            <h2>✉️ DM de bienvenida</h2>
+            <h2>DM de bienvenida</h2>
             <label><input type="checkbox" name="welcomeDmEnabled" <%= config.welcomeDmEnabled ? 'checked' : '' %> /> Enviar DM</label>
-            <label>Mensaje
-              <textarea name="welcomeDmMessage" rows="4"><%= config.welcomeDmMessage ?? '' %></textarea>
+            <label>Título opcional para mensaje enriquecido<input type="text" name="welcomeDmTitle" maxlength="256" value="<%= config.welcomeDmTitle %>"></label><label>Color<input type="color" name="welcomeDmColor" maxlength="7" value="<%= config.welcomeDmColor %>"></label><label>Mensaje
+              <textarea maxlength="2000" name="welcomeDmMessage" rows="4"><%= config.welcomeDmMessage ?? '' %></textarea>
             </label>
           </div>
         </section>
@@ -304,7 +336,7 @@
         <!-- ============ VERIFICACIÓN ============ -->
         <section class="tab-panel" data-panel="verify">
           <div class="card">
-            <h2>🔒 Verificación</h2>
+            <h2>Verificación</h2>
             <label><input type="checkbox" name="verificationEnabled" <%= config.verificationEnabled ? 'checked' : '' %> /> Activado</label>
             <label>Canal
               <input type="text" class="search-box" data-search-for="verificationChannelList" placeholder="🔍 Buscar canal..." />
@@ -312,10 +344,10 @@
               <input type="hidden" name="verificationChannel" id="verificationChannel" value="<%= config.verificationChannel ?? '' %>" />
             </label>
             <label>Rol
-              <select name="verificationRoleId" id="verificationRoleId"><option value="">— Cargando —</option></select>
+              <select disabled name="verificationRoleId" id="verificationRoleId"><option value="">— Cargando —</option></select>
             </label>
-            <label>Mensaje <textarea name="verificationMessage" rows="3"><%= config.verificationMessage ?? '' %></textarea></label>
-            <label>Texto del botón <input type="text" name="verificationButtonText" value="<%= config.verificationButtonText ?? '✅ Verificarme' %>" /></label>
+            <label>Título<input type="text" name="verificationTitle" maxlength="256" value="<%= config.verificationTitle %>"></label><label>Color<input type="color" name="verificationColor" maxlength="7" value="<%= config.verificationColor %>"></label><label>Respuesta privada<input type="text" name="verificationSuccess" maxlength="500" value="<%= config.verificationSuccess %>"></label><label>Mensaje <textarea name="verificationMessage" rows="3"><%= config.verificationMessage ?? '' %></textarea></label>
+            <label>Texto del botón <input type="text" maxlength="80" name="verificationButtonText" value="<%= config.verificationButtonText ?? '✅ Verificarme' %>" /></label>
             <button type="button" class="btn-test" id="btnSetupVerification">📤 Enviar al canal</button>
           </div>
         </section>
@@ -323,7 +355,7 @@
         <!-- ============ INVITACIONES ============ -->
         <section class="tab-panel" data-panel="invites">
           <div class="card">
-            <h2>📨 Tracking de invitaciones</h2>
+            <h2>Invitaciones</h2><p>Usa {inviter} para mostrar quién invitó al miembro. El bot necesita el permiso Gestionar servidor. Si no hay una coincidencia clara, se usará el texto alternativo.</p><label>Texto alternativo<input type="text" name="inviteFallback" maxlength="80" value="<%= config.inviteFallback %>"></label>
             <label><input type="checkbox" name="welcomeTrackInvites" <%= config.welcomeTrackInvites ? 'checked' : '' %> /> Activar</label>
           </div>
         </section>
@@ -331,7 +363,7 @@
         <!-- ============ DESPEDIDA GENERAL ============ -->
         <section class="tab-panel" data-panel="goodbye-general">
           <div class="card">
-            <h2>🚪 Despedida — General</h2>
+            <h2>Despedida — General</h2>
             <label><input type="checkbox" name="goodbyeEnabled" <%= config.goodbyeEnabled ? 'checked' : '' %> /> Activado</label>
             <label>Canales
               <input type="text" class="search-box" data-search-for="goodbyeChannelList" placeholder="🔍 Buscar canal..." />
@@ -340,151 +372,64 @@
             </label>
             <label>Mensaje <textarea name="goodbyeMessage" rows="3"><%= config.goodbyeMessage ?? '' %></textarea></label>
             <label>Color <input type="color" name="goodbyeColor" value="<%= config.goodbyeColor %>" /></label>
+            <label>Mensajes alternativos<textarea name="goodbyeVariants" rows="3" placeholder="Una alternativa por línea"><%= config.goodbyeVariants %></textarea></label>
+            <small>Se elige al azar entre el mensaje principal y hasta diez alternativas. Todos los canales reciben la misma versión.</small>
+            <label>Vista previa del mensaje<select id="goodbyeChoice"><option>Principal</option></select></label>
+            <label><input type="checkbox" name="goodbyePlain" <%= config.goodbyePlain?'checked':'' %>> Texto simple con tarjeta opcional</label>
+            <small>El texto simple tiene prioridad sobre V2. Usa hasta 2000 caracteres. La tarjeta se controla desde Embed.</small>
             <button type="button" class="btn-test" data-type="goodbye">🧪 Probar</button>
           </div>
         </section>
 
         <!-- ============ DESPEDIDA EMBED ============ -->
-        <section class="tab-panel" data-panel="goodbye-embed">
+        <section class="tab-panel" data-panel="logs">
           <div class="card">
-            <h2>📝 Embed</h2>
-            <label>Título <input type="text" name="goodbyeEmbedTitle" value="<%= config.goodbyeEmbedTitle ?? '' %>" /></label>
-            <label>Autor <input type="text" name="goodbyeEmbedAuthorName" value="<%= config.goodbyeEmbedAuthorName ?? '' %>" /></label>
-            <label>Footer <input type="text" name="goodbyeEmbedFooter" value="<%= config.goodbyeEmbedFooter ?? '' %>" /></label>
-            <label><input type="checkbox" name="goodbyeEmbedShowCard" <%= config.goodbyeEmbedShowCard ? 'checked' : '' %> /> Mostrar tarjeta</label>
+            <h2>Registro de actividad</h2>
+            <label><input type="checkbox" name="logsEnabled" <%= config.logsEnabled ? 'checked' : '' %>> Activar registros</label>
+            <label>Canal general · usa un canal privado<select class="log-target" name="logChannel" disabled data-current="<%= config.logChannel %>"><option>Cargando…</option></select></label>
+            <small>Al guardar se crea o reutiliza un webhook. El bot y tú necesitáis Gestionar webhooks. Desactivarlo detiene los envíos y conserva el webhook.</small>
+            <label>Nombre del webhook<input name="logName" maxlength="80" value="<%= config.logName %>"></label>
+            <p>Personaliza el título, el icono y el color de cada acción en su categoría. Activa Auditoría para identificar a los responsables de acciones administrativas.</p>
+            <label><input type="checkbox" name="repairHook"> Comprobar o reparar webhook al guardar</label>
           </div>
-        </section>
-
-        <!-- ============ DESPEDIDA TARJETA ============ -->
-        <section class="tab-panel" data-panel="goodbye-card">
-          <div class="card">
-            <h2>🎨 Presets</h2>
-            <div class="preset-grid">
-              <button type="button" class="preset-btn" data-preset="gaming" data-prefix="goodbye">🎮 Gaming</button>
-              <button type="button" class="preset-btn" data-preset="elegant" data-prefix="goodbye">✨ Elegante</button>
-              <button type="button" class="preset-btn" data-preset="kawaii" data-prefix="goodbye">🌸 Kawaii</button>
-              <button type="button" class="preset-btn" data-preset="minimal" data-prefix="goodbye">◾ Minimal</button>
-              <button type="button" class="preset-btn" data-preset="discord" data-prefix="goodbye">💬 Discord</button>
-              <button type="button" class="preset-btn" data-preset="cyberpunk" data-prefix="goodbye">🌃 Cyberpunk</button>
-            </div>
+          <div class="card"><h2>Historial de mensajes</h2>
+            <label><input type="checkbox" name="logContent" <%= config.logContent?'checked':'' %>> Guardar texto anterior, nuevo y adjuntos</label>
+            <label><input type="checkbox" name="logFiles" <%= config.logFiles?'checked':'' %>> Copiar archivos de hasta 1 MiB</label>
+            <small>Requiere activar Mensajes y Message Content Intent. La memoria temporal se vacía al reiniciar. Los enlaces pueden caducar. Restringe el acceso al canal de registros.</small>
           </div>
-
-          <div class="card">
-            <h2>🎨 Paletas</h2>
-            <div class="palette-grid">
-              <button type="button" class="palette-btn" data-palette="discord" data-prefix="goodbye">
-                <span class="swatch" style="background:linear-gradient(135deg,#5865F2,#EB459E)"></span> Discord
-              </button>
-              <button type="button" class="palette-btn" data-palette="cyberpunk" data-prefix="goodbye">
-                <span class="swatch" style="background:linear-gradient(135deg,#F0DB4F,#FF00FF)"></span> Cyberpunk
-              </button>
-              <button type="button" class="palette-btn" data-palette="pastel" data-prefix="goodbye">
-                <span class="swatch" style="background:linear-gradient(135deg,#FFB3BA,#BAE1FF)"></span> Pastel
-              </button>
-              <button type="button" class="palette-btn" data-palette="neon" data-prefix="goodbye">
-                <span class="swatch" style="background:linear-gradient(135deg,#00FFB2,#FF006E)"></span> Neón
-              </button>
-              <button type="button" class="palette-btn" data-palette="minimal" data-prefix="goodbye">
-                <span class="swatch" style="background:linear-gradient(135deg,#2b2d31,#dbdee1)"></span> Minimal
-              </button>
-              <button type="button" class="palette-btn" data-palette="sunset" data-prefix="goodbye">
-                <span class="swatch" style="background:linear-gradient(135deg,#FF6B6B,#FFD93D)"></span> Sunset
-              </button>
-            </div>
-          </div>
-
-          <div class="card">
-            <h2>🎨 Fondo</h2>
-            <label>Tipo
-              <select name="goodbyeCardBgType">
-                <option value="solid" <%= config.goodbyeCardBgType === 'solid' ? 'selected' : '' %>>Sólido</option>
-                <option value="linear" <%= config.goodbyeCardBgType === 'linear' ? 'selected' : '' %>>Lineal</option>
-                <option value="radial" <%= config.goodbyeCardBgType === 'radial' ? 'selected' : '' %>>Radial</option>
-              </select>
-            </label>
-            <div class="form-row">
-              <label>Color 1 <input type="color" name="goodbyeCardBgColor" value="<%= config.goodbyeCardBgColor %>" /></label>
-              <label>Color 2 <input type="color" name="goodbyeCardBgColor2" value="<%= config.goodbyeCardBgColor2 %>" /></label>
-            </div>
-            <label>Ángulo <input type="number" name="goodbyeCardBgAngle" value="<%= config.goodbyeCardBgAngle %>" /></label>
-            <label>Blur <input type="number" name="goodbyeCardBlur" value="<%= config.goodbyeCardBlur %>" min="0" max="50" /></label>
-            <label>Imagen <input type="file" name="goodbyeImage" accept="image/*" /></label>
-            <% if (config.goodbyeImage) { %>
-              <div>
-                <img class="preview" src="/uploads/<%= config.goodbyeImage %>" style="max-width:200px" />
-                <label><input type="checkbox" name="removeGoodbyeImage" /> Eliminar</label>
-              </div>
+          <div class="card"><h2>Eventos y destinos</h2>
+            <small>Cada destino específico usa su propio webhook. Deja la opción general para compartir uno.</small>
+            <% for (const [key,label] of Object.entries({members:'Entradas, salidas y apodos',roles:'Roles y asignaciones',moderation:'Baneos y aislamiento',messages:'Ediciones y eliminaciones',voice:'Movimientos de voz',channels:'Canales',server:'Servidor e invitaciones',panel:'Cambios del panel',audit:'Auditoría y responsable (requiere Ver registro de auditoría)'})) { %>
+              <label><input type="checkbox" name="log_<%= key %>" <%= config.logGroups.split(',').includes(key) ? 'checked' : '' %>> <%= label %></label>
+              <select aria-label="Destino de <%= label %>" class="log-target" name="route_<%= key %>" disabled data-current="<%= config.logRoutes[key]?.channel || '' %>"></select>
+              <details class="log-style"><summary>Personalizar eventos</summary>
+                <% for (const [id,[group,icon,title,color]] of Object.entries(styles)) {
+                  if (group !== key) continue;
+                  const custom = config.logStyles[id]; %>
+                  <fieldset>
+                    <legend><%= title %></legend>
+                    <div class="form-row">
+                      <label>Icono<input name="icon_<%= id %>" maxlength="16" value="<%= custom?.icon || icon %>" data-default="<%= icon %>"></label>
+                      <label>Color<input type="color" name="color_<%= id %>" value="<%= custom?.color || color %>" data-default="<%= color %>"></label>
+                    </div>
+                    <label>Título<input name="title_<%= id %>" maxlength="70" value="<%= custom?.title || title %>" data-default="<%= title %>"></label>
+                    <div class="log-example"></div>
+                    <button type="button">Restablecer</button>
+                  </fieldset>
+                <% } %>
+              </details>
             <% } %>
           </div>
-
-          <div class="card">
-            <h2>🎨 Marco</h2>
-            <label><input type="checkbox" name="goodbyeCardBorderEnabled" <%= config.goodbyeCardBorderEnabled ? 'checked' : '' %> /> Activar</label>
-            <div class="form-row">
-              <label>Color <input type="color" name="goodbyeCardBorderColor" value="<%= config.goodbyeCardBorderColor %>" /></label>
-              <label>Grosor <input type="number" name="goodbyeCardBorderWidth" value="<%= config.goodbyeCardBorderWidth %>" /></label>
-            </div>
-            <label>Radio <input type="number" name="goodbyeCardBorderRadius" value="<%= config.goodbyeCardBorderRadius %>" /></label>
-          </div>
-
-          <div class="card">
-            <h2>🎨 Watermark</h2>
-            <label><input type="checkbox" name="goodbyeCardWatermarkEnabled" <%= config.goodbyeCardWatermarkEnabled ? 'checked' : '' %> /> Activar</label>
-            <div class="form-row">
-              <label>Tamaño <input type="number" name="goodbyeCardWatermarkSize" value="<%= config.goodbyeCardWatermarkSize %>" /></label>
-              <label>Posición
-                <select name="goodbyeCardWatermarkPos">
-                  <option value="top-left" <%= config.goodbyeCardWatermarkPos === 'top-left' ? 'selected' : '' %>>↖</option>
-                  <option value="top-right" <%= config.goodbyeCardWatermarkPos === 'top-right' ? 'selected' : '' %>>↗</option>
-                  <option value="bottom-left" <%= config.goodbyeCardWatermarkPos === 'bottom-left' ? 'selected' : '' %>>↙</option>
-                  <option value="bottom-right" <%= config.goodbyeCardWatermarkPos === 'bottom-right' ? 'selected' : '' %>>↘</option>
-                </select>
-              </label>
-            </div>
-            <label>Opacidad <input type="number" step="0.05" min="0" max="1" name="goodbyeCardWatermarkOpacity" value="<%= config.goodbyeCardWatermarkOpacity %>" /></label>
-          </div>
         </section>
-
-        <!-- ============ DESPEDIDA AVATAR ============ -->
-        <section class="tab-panel" data-panel="goodbye-avatar">
-          <div class="card">
-            <h2>👤 Avatar</h2>
-            <div class="form-row-3">
-              <label>Tamaño <input type="number" name="goodbyeCardAvatarSize" value="<%= config.goodbyeCardAvatarSize %>" /></label>
-              <label>X <input type="number" name="goodbyeCardAvatarX" value="<%= config.goodbyeCardAvatarX %>" /></label>
-              <label>Y <input type="number" name="goodbyeCardAvatarY" value="<%= config.goodbyeCardAvatarY %>" /></label>
-            </div>
-            <div class="form-row">
-              <label>Borde ancho <input type="number" name="goodbyeCardAvatarBorderW" value="<%= config.goodbyeCardAvatarBorderW %>" /></label>
-              <label>Color <input type="color" name="goodbyeCardAvatarBorder" value="<%= config.goodbyeCardAvatarBorder %>" /></label>
-            </div>
-            <label><input type="checkbox" name="goodbyeCardAvatarRound" <%= config.goodbyeCardAvatarRound ? 'checked' : '' %> /> Redondo</label>
-          </div>
-        </section>
-
-        <!-- ============ DESPEDIDA TEXTOS ============ -->
-        <section class="tab-panel" data-panel="goodbye-text">
-          <div class="card">
-            <h2>✏️ Textos</h2>
-            <label>Título <input type="text" name="goodbyeCardTitle" value="<%= config.goodbyeCardTitle %>" /></label>
-            <label>Subtítulo <input type="text" name="goodbyeCardSubtitle" value="<%= config.goodbyeCardSubtitle %>" /></label>
-            <div class="form-row">
-              <label>Color título <input type="color" name="goodbyeCardTitleColor" value="<%= config.goodbyeCardTitleColor %>" /></label>
-              <label>Color subtítulo <input type="color" name="goodbyeCardSubtitleColor" value="<%= config.goodbyeCardSubtitleColor %>" /></label>
-            </div>
-          </div>
-        </section>
-
-        <button class="btn" type="submit" style="width:100%;">💾 Guardar cambios</button>
       </form>
     </div>
 
     <!-- ============ PREVIEW ============ -->
     <aside class="preview-card">
-      <h3>Vista previa <small style="color:#80848e;font-weight:400;font-size:.75rem;">(arrastra para mover)</small></h3>
+      <h3>Vista previa <small id="live">● En directo</small></h3>
       <div class="preview-tabs">
-        <button type="button" class="preview-tab active" data-preview="welcome">👋 Bienvenida</button>
-        <button type="button" class="preview-tab" data-preview="goodbye">👋 Despedida</button>
+        <button type="button" class="preview-tab active" data-preview="welcome">Bienvenida</button>
+        <button type="button" class="preview-tab" data-preview="goodbye">Despedida</button>
       </div>
       <div class="discord-mockup">
         <div class="discord-message">
@@ -513,6 +458,7 @@
                   <div class="drag-marker" data-target="title" id="markerTitle" style="display:none;">T</div>
                   <div class="drag-marker" data-target="subtitle" id="markerSubtitle" style="display:none;">S</div>
                 </div>
+                <div id="galleryV2"></div><div class="tools" id="buttonsV2"></div>
                 <div class="discord-embed-footer" id="embedFooter" style="display:none;">
                   <img id="embedFooterIcon" /><span id="embedFooterText"></span>
                   <span id="embedFooterTime" style="display:none;"> • hoy</span>
@@ -523,7 +469,17 @@
           </div>
         </div>
       </div>
-      <p><small id="previewStatus">Cargando...</small></p>
+      <div class="tools">
+        <button id="markers" aria-pressed="false">Mover capas</button>
+        <button id="copyDesign">Copiar diseño</button>
+        <button id="download">Descargar PNG</button>
+      </div>
+      <details><summary>Datos de prueba</summary><div class="form-row">
+        <label>Nombre<input id="sampleName" maxlength="32" value="Alex"></label>
+        <label>Miembros<input id="sampleCount" type="number" min="1" value="128"></label>
+      </div></details>
+      <div id="extraPreview" hidden></div>
+      <p><small role="status" id="previewStatus">Cargando...</small></p>
     </aside>
   </main>
 
@@ -553,9 +509,9 @@
         welcomeCardBgType: 'radial', welcomeCardBgColor: '#1a1a1a', welcomeCardBgColor2: '#000000',
         welcomeCardBorderEnabled: true, welcomeCardBorderColor: '#d4af37',
         welcomeCardBorderWidth: 2, welcomeCardBorderRadius: 20,
-        welcomeCardTitleColor: '#d4af37', welcomeCardTitleFont: 'Poppins',
-        welcomeCardSubtitleColor: '#e0e0e0', welcomeCardSubtitleFont: 'Poppins',
-        welcomeCardUsernameColor: '#ffffff', welcomeCardUsernameFont: 'Poppins',
+        welcomeCardTitleColor: '#d4af37', welcomeCardTitleFont: 'Montserrat',
+        welcomeCardSubtitleColor: '#e0e0e0', welcomeCardSubtitleFont: 'Montserrat',
+        welcomeCardUsernameColor: '#ffffff', welcomeCardUsernameFont: 'Montserrat',
         welcomeCardTitleShadow: true, welcomeCardTitleShadowColor: '#000000', welcomeCardTitleShadowBlur: 15,
         welcomeCardAvatarBorder: '#d4af37', welcomeCardAvatarBorderW: 4,
       },
@@ -635,7 +591,7 @@
       setFieldValue(form.elements[`${prefix}CardBgColor`], p.c1);
       setFieldValue(form.elements[`${prefix}CardBgColor2`], p.c2);
       setFieldValue(form.elements[`${prefix}CardBorderColor`], p.border);
-      setFieldValue(form.elements[`${prefix}CardTitleColor`], p.c1);
+      setFieldValue(form.elements[`${prefix}CardTitleColor`], p.border);
       setFieldValue(form.elements[`${prefix}CardAvatarBorder`], p.border);
       setFieldValue(form.elements[`${prefix}CardBgType`], 'linear');
       setDirty(true);
@@ -647,6 +603,12 @@
         document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
         tab.classList.add('active');
+        const mode = tab.dataset.tab.startsWith('goodbye') ? 'goodbye' : 'welcome';
+        if (mode !== currentType) document.querySelector('[data-preview="' + mode + '"]').click();
+        else updateMockup();
+        sessionStorage.setItem('section-' + guildId, tab.dataset.tab);
+        if (window.scrollY > 80) window.scrollTo(0, 0);
+        tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         document.querySelector(`.tab-panel[data-panel="${tab.dataset.tab}"]`).classList.add('active');
       });
     });
@@ -654,16 +616,33 @@
     function setDirty(value) {
       dirty = value;
       if (value) {
-        saveBadge.textContent = '⏳ Cambios sin guardar';
+        saveBadge.textContent = 'Sin guardar';
         saveBadge.className = 'save-badge dirty';
       } else {
-        saveBadge.textContent = '✅ Todo guardado';
+        saveBadge.textContent = 'Guardado';
         saveBadge.className = 'save-badge';
       }
     }
 
-    form.addEventListener('submit', () => {
-      dirty = false;
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const button = document.querySelector('[form="configForm"]');
+      if (button.disabled) return;
+      button.disabled = true;
+      const body = new FormData(form);
+      const locked = [...form.elements].filter(el => !el.disabled);
+      locked.forEach(el => el.disabled = true);
+      try {
+        const result = await fetch('/guilds/' + guildId, { method: 'POST', body });
+        if (!result.ok) throw new Error((await result.json().catch(() => ({}))).error || 'No se guardaron los cambios.');
+        if (!result.redirected || !result.url.includes('?saved=1')) throw new Error('Inicia sesión de nuevo.');
+        dirty = false;
+        location.replace(result.url);
+      } catch (error) {
+        locked.forEach(el => el.disabled = false);
+        button.disabled = false;
+        alert(error.message);
+      }
     });
 
     document.addEventListener('keydown', (e) => {
@@ -684,15 +663,51 @@
       return el.value;
     }
 
+    form.addEventListener('change', () => {
+      const modules = ['welcomeEnabled','goodbyeEnabled','welcomeAutoRoleEnabled','verificationEnabled',
+        'welcomeTrackInvites','welcomeDmEnabled','logsEnabled'];
+      document.getElementById('activeModules').textContent = modules.filter(getFormValue).length + '/7';
+    });
+    const sampleId = '<%= typeof sampleId === "undefined" ? "123456789" : sampleId %>';
+    function previewTokens(value,name) {
+      return value.replaceAll('{display}',name).replaceAll('{id}',sampleId)
+        .replaceAll('{serverId}',guildId).replaceAll('{date}',new Date().toISOString().slice(0,10));
+    }
+    for (const kind of ['welcome','goodbye']) {
+      const select = document.getElementById(kind+'Choice');
+      const variants = form.elements[kind+'Variants'];
+      const populate = () => {
+        const prev = select.selectedIndex;
+        select.replaceChildren(new Option('Principal','0'));
+        variants.value.split('\n').filter(x=>x.trim()).slice(0,10).forEach((_,i)=>select.add(new Option('Alternativa '+(i+1),String(i+1))));
+        select.selectedIndex = Math.max(0,Math.min(prev,select.options.length-1));
+      };
+      populate();
+      variants.addEventListener('input',populate);
+      select.addEventListener('change',updateMockup);
+    }
     function updateMockup() {
       const prefix = currentType === 'welcome' ? 'welcome' : 'goodbye';
-      const replace = (s) => (s || '')
-        .replaceAll('{user}', 'Usuario').replaceAll('{username}', 'Usuario')
-        .replaceAll('{server}', '<%= guild.name %>').replaceAll('{count}', '18')
-        .replaceAll('{inviter}', 'Invitador');
+      const name = document.getElementById('sampleName').value || 'Alex';
+      const replace = (s) => previewTokens(s || '',name)
+        .replaceAll('{user}', name).replaceAll('{username}', name)
+        .replaceAll('{server}', document.querySelector('h1').textContent).replaceAll('{count}', document.getElementById('sampleCount').value || '128')
+        .replaceAll('{inviter}', getFormValue('welcomeTrackInvites') ? 'Invitador' : getFormValue('inviteFallback'));
+      const extra = document.getElementById('extraPreview');
+      const active = document.querySelector('.tab.active').dataset.tab;
+      extra.hidden = !['dm','verify'].includes(active);
+      const dm = active === 'dm';
+      extra.textContent = [getFormValue(dm ? 'welcomeDmTitle' : 'verificationTitle'),
+        dm ? replace(getFormValue('welcomeDmMessage')) : getFormValue('verificationMessage'),
+        dm ? '' : getFormValue('verificationButtonText')].join('\n');
+      extra.style.borderColor = getFormValue(dm ? 'welcomeDmColor' : 'verificationColor');
+      document.getElementById('previewWrapper').hidden = !getFormValue(prefix + 'EmbedShowCard');
 
       document.getElementById('embedBar').style.background = getFormValue(`${prefix}Color`) || '#5865F2';
-      document.getElementById('embedDesc').textContent = replace(getFormValue(`${prefix}Message`));
+      const choices = [getFormValue(prefix+'Message'), ...getFormValue(prefix+'Variants').split('\n').filter(x=>x.trim())];
+      document.getElementById('embedDesc').textContent = replace(choices[document.getElementById(prefix+'Choice').selectedIndex]);
+      const plain = getFormValue(prefix+'Plain');
+      document.querySelector('.discord-embed').classList.toggle('plain',plain);
 
       const title = replace(getFormValue(`${prefix}EmbedTitle`));
       const titleEl = document.getElementById('embedTitle');
@@ -718,6 +733,10 @@
 
       const footer = replace(getFormValue(`${prefix}EmbedFooter`));
       const footerEl = document.getElementById('embedFooter');
+      const footerIcon = document.getElementById('embedFooterIcon');
+      const icon = getFormValue(prefix + 'EmbedFooterIcon');
+      footerIcon.hidden = !icon;
+      if (icon) footerIcon.src = icon;
       if (footer) {
         document.getElementById('embedFooterText').textContent = footer;
         document.getElementById('embedFooterTime').style.display =
@@ -725,35 +744,75 @@
         footerEl.style.display = 'flex';
       } else footerEl.style.display = 'none';
 
+      const v2 = !plain && getFormValue(prefix+'V2');
+      const gallery = document.getElementById('galleryV2');
+      const buttons = document.getElementById('buttonsV2');
+      const wrap = document.getElementById('previewWrapper');
+      const description = document.getElementById('embedDesc');
+      description.style.borderBottom = v2 && getFormValue(prefix+'Divider') ? '1px solid #ffffff33' : '';
+      if (v2 && getFormValue(prefix+'First')) authorEl.before(wrap,gallery);
+      else description.after(wrap,gallery);
+      const sources = v2 ? getFormValue(prefix+'Gallery') : '';
+      const changedGallery = gallery.dataset.sources !== sources;
+      if (changedGallery) { gallery.replaceChildren(); gallery.dataset.sources = sources; }
+      buttons.replaceChildren();
+      buttons.hidden = !v2;
+      footerIcon.hidden = v2 || !icon;
+      document.getElementById('embedAuthorIcon').hidden = v2;
+      if (v2) {
+        if (changedGallery) for (const url of sources.split('\n').slice(0,5)) {
+          if (!url.trim().startsWith('https://')) continue;
+          const img = new Image();
+          img.referrerPolicy = 'no-referrer';
+          img.src = url.trim();
+          img.style.width = '48%';
+          gallery.append(img);
+        }
+        for (const line of getFormValue(prefix+'Links').split('\n').filter(Boolean).slice(0,5)) {
+          const button = document.createElement('button');
+          button.textContent = line.split('|')[0]+' ↗';
+          button.disabled = true;
+          buttons.append(button);
+        }
+      }
       updateDragMarkers();
     }
 
+    const byId = id => document.getElementById(id);
+    let rendering = false, queued = false;
+    function previewData(type) {
+      const fd = new FormData();
+      for (const [key, value] of new FormData(form).entries()) {
+        if (key.startsWith(type + 'Card') || key.startsWith('remove') || key === 'inviteFallback' ||
+            key === 'welcomeTrackInvites' || (key === type + 'Image' && value.size)) fd.append(key, value);
+      }
+      fd.set('previewUsername', byId('sampleName').value || 'Alex');
+      fd.set('previewCount', byId('sampleCount').value || '128');
+      return fd;
+    }
     async function updatePreview(type = currentType) {
+      clearTimeout(previewTimer);
       currentType = type;
-      previewStatus.textContent = '⏳ Generando...';
-      previewSkeleton.style.display = 'flex';
-      previewImg.style.display = 'none';
-
       updateMockup();
+      if (document.body.classList.contains("designing")) return;
+      if (rendering) { queued = true; return; }
+      rendering = true;
+      previewStatus.textContent = 'Generando…';
+      byId('download').disabled = true;
 
       try {
-        const fd = new FormData();
-        for (const [key, value] of new FormData(form).entries()) {
-          if (typeof value === 'string') fd.append(key, value);
-        }
+        const fd = previewData(type);
         const res = await fetch(`/guilds/${guildId}/preview/${type}`, { method: 'POST', body: fd });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
           throw new Error(err.error || 'Error');
         }
         const blob = await res.blob();
+        if (queued || type !== currentType) return;
+        URL.revokeObjectURL(previewImg.src);
         previewImg.src = URL.createObjectURL(blob);
-
-        await new Promise((resolve) => {
-          if (previewImg.complete) resolve();
-          else previewImg.onload = () => resolve();
-        });
-
+        await previewImg.decode();
+        byId('download').disabled = false;
         previewSkeleton.style.display = 'none';
         previewImg.style.display = 'block';
         previewStatus.textContent = '✅ Actualizado';
@@ -761,26 +820,73 @@
       } catch (e) {
         previewSkeleton.style.display = 'none';
         previewImg.style.display = 'block';
-        previewStatus.textContent = '❌ ' + e.message;
+        previewStatus.textContent = 'No se pudo generar la imagen. ' + e.message;
+      } finally {
+        rendering = false;
+        if (queued) { queued = false; updatePreview(); }
       }
     }
 
-    form.addEventListener('input', () => {
-      setDirty(true);
+    function schedule() {
       clearTimeout(previewTimer);
-      previewTimer = setTimeout(() => updatePreview(currentType), 400);
-    });
-    form.addEventListener('change', () => {
+      updateMockup();
+      previewTimer = setTimeout(() => updatePreview(), 480);
+    }
+    form.addEventListener('input', e => {
+      const key = e.target.name;
+      if (!key) return;
       setDirty(true);
-      clearTimeout(previewTimer);
-      previewTimer = setTimeout(() => updatePreview(currentType), 100);
+      updateMockup();
+      if (/Card|Image|inviteFallback|TrackInvites/.test(key)) schedule();
     });
+    for (const id of ['sampleName', 'sampleCount']) byId(id).oninput = schedule;
+    byId('markers').onclick = e => {
+      e.currentTarget.setAttribute('aria-pressed', byId('previewWrapper').classList.toggle('editing'));
+      updateDragMarkers();
+    };
+    byId('download').onclick = () => {
+      const link = document.createElement('a');
+      link.download = currentType + '.png';
+      link.href = previewImg.src;
+      link.click();
+    };
+    byId('copyDesign').onclick = () => {
+      const dest = currentType === 'welcome' ? 'goodbye' : 'welcome';
+      if (!confirm('¿Copiar colores, tamaños y posiciones a la otra tarjeta? Se conservan los textos y la imagen.')) return;
+      for (const el of form.elements) {
+        if (!el.name.startsWith(currentType + 'Card') || /Card(Title|Subtitle)$/.test(el.name)) continue;
+        setFieldValue(form.elements[el.name.replace(currentType, dest)], getFormValue(el.name));
+      }
+      setDirty(true);
+      document.querySelector('[data-tab="' + dest + '-card"]').click();
+    };
+    for (const field of form.querySelectorAll('textarea[name$="Message"]:not([name="verificationMessage"]),input[name$="CardName"],input[name$="CardTitle"],input[name$="CardSubtitle"]')) {
+      const chips = document.createElement('div');
+      chips.className = 'tools';
+      for (const token of ['username','display','id','server','serverId','date','count','user','inviter']) {
+        if (field.name==='welcomeDmMessage' && ['id','date','display','serverId'].includes(token)) continue;
+        if (token === 'inviter' && field.name.startsWith('goodbye')) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '{' + token + '}';
+        button.onclick = () => {
+          field.setRangeText(button.textContent, field.selectionStart, field.selectionEnd, 'end');
+          field.dispatchEvent(new Event('input', { bubbles: true }));
+          field.focus();
+        };
+        chips.append(button);
+      }
+      field.closest('label').after(chips);
+    }
 
     document.querySelectorAll('.preview-tab').forEach(tab => {
       tab.addEventListener('click', () => {
         document.querySelectorAll('.preview-tab').forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
-        updatePreview(tab.dataset.preview);
+        currentType = tab.dataset.preview;
+        const section = document.querySelector('.tab.active').dataset.tab.split('-');
+        if (section[0] !== currentType) document.querySelector('[data-tab="' + currentType + '-' + (section[1] || 'general') + '"]').click();
+        updatePreview(currentType);
       });
     });
 
@@ -838,18 +944,44 @@
         if (!res.ok) throw new Error('Error cargando recursos');
         guildResources = await res.json();
         populateSelects();
-      } catch (e) { console.error(e); }
+      } catch (e) { document.querySelectorAll('.role-list').forEach(list => list.textContent = 'No se pudieron cargar los recursos. Recarga la página.'); }
+    }
+
+    for (const box of form.querySelectorAll('.log-style fieldset')) {
+      const [icon,color,title] = box.querySelectorAll('input');
+      const example = box.querySelector('.log-example');
+      const paintLog = () => {
+        example.style.borderColor = color.value;
+        example.textContent = (icon.value || icon.dataset.default) + '  ' + (title.value || title.dataset.default);
+      };
+      box.addEventListener('input',paintLog);
+      box.querySelector('button').onclick = () => {
+        for (const input of [icon,color,title]) input.value = input.dataset.default;
+        paintLog();
+        setDirty(true);
+      };
+      paintLog();
     }
 
     function populateSelects() {
+      for (const channel of form.querySelectorAll('.log-target')) {
+        channel.replaceChildren(new Option(channel.name==='logChannel'?'Sin canal general':'Usar canal general',''));
+        for (const ch of guildResources.channels.filter(c=>c.type===0)) channel.add(new Option('# '+ch.name,ch.id));
+        const id = channel.dataset.current;
+        if (id && !Array.from(channel.options).some(o=>o.value===id)) channel.add(new Option('Canal no disponible',id));
+        channel.value = id;
+        channel.disabled = false;
+      }
       buildChannelList('welcomeChannelList', 'welcomeChannel', '<%= config.welcomeChannel ?? '' %>');
       buildChannelList('goodbyeChannelList', 'goodbyeChannel', '<%= config.goodbyeChannel ?? '' %>');
       buildChannelList('verificationChannelList', 'verificationChannel', '<%= config.verificationChannel ?? '' %>', true);
 
       const roleSel = document.getElementById('verificationRoleId');
       if (roleSel) {
+        roleSel.disabled = false;
         const currentRole = '<%= config.verificationRoleId ?? '' %>';
         roleSel.innerHTML = '<option value="">— Sin configurar —</option>';
+        if (currentRole && !guildResources.roles.some(r => r.id === currentRole)) roleSel.add(new Option('Rol no disponible', currentRole, true, true));
         guildResources.roles.forEach(r => {
           const opt = document.createElement('option');
           opt.value = r.id; opt.textContent = `@${r.name}`;
@@ -954,13 +1086,22 @@
       };
 
       const cardW = previewImg.naturalWidth;
+      const layout = getFormValue(prefix + 'CardLayout');
+      const left = layout === 'horizontal';
+      const minimal = layout === 'minimal';
+      const half = previewImg.naturalHeight / 2;
+      if (minimal) fields.avatar.visible = fields.username.visible = false;
 
       Object.entries(dragMarkers).forEach(([key, marker]) => {
         const f = fields[key];
         if (!marker) return;
         if (!f.visible) { marker.style.display = 'none'; return; }
-        const cx = (cardW / 2 + f.x) * ratio;
-        const cy = f.y * ratio;
+        const avatar = key === 'avatar';
+        const offset = left ? { username: -90, title: -40, subtitle: 20 } : { title: -20, subtitle: 40 };
+        const cx = ((left ? (avatar ? 120 : 240) : cardW / 2) + f.x) * ratio;
+        const top = avatar ? (left ? half : Number(getFormValue(prefix + 'CardAvatarSize')) / 2)
+          : (left || minimal ? half + offset[key] : 0);
+        const cy = (top + f.y) * ratio;
         marker.style.display = 'flex';
         marker.style.left = cx + 'px';
         marker.style.top = cy + 'px';
@@ -1009,13 +1150,7 @@
       if (elX) elX.value = newX;
       if (elY) elY.value = newY;
 
-      const px = (previewImg.naturalWidth / 2 + newX) * (rect.width / previewImg.naturalWidth);
-      const py = newY * (rect.width / previewImg.naturalWidth);
-      marker.style.left = px + 'px';
-      marker.style.top = py + 'px';
-
-      clearTimeout(previewTimer);
-      previewTimer = setTimeout(() => updatePreview(currentType), 600);
+      updateDragMarkers();
       setDirty(true);
     }
 
@@ -1046,8 +1181,28 @@
       setTimeout(() => toast.remove(), 3000);
     } else setDirty(false);
 
+    form.addEventListener('change', e => {
+      if (!e.target.name.endsWith('CardLayout')) return;
+      const style = e.target.value;
+      const values = style === 'horizontal' || style === 'minimal' ? [0,0,0,0] : [48,252,306,363];
+      ['Avatar','Username','Title','Subtitle'].forEach((layer,i) => {
+        const base = currentType + 'Card' + layer;
+        form.elements[base + 'X'].value = 0;
+        form.elements[base + 'Y'].value = values[i];
+      });
+      schedule();
+    });
+    document.addEventListener('click', e => {
+      if (dirty && e.target.closest('.btn-test')) {
+        e.stopImmediatePropagation();
+        alert('Guarda los cambios antes de enviar a Discord.');
+      }
+    }, true);
     loadResources();
-    updatePreview('welcome');
+    const last = sessionStorage.getItem('section-' + guildId);
+    Array.from(document.querySelectorAll('.tab')).find(t => t.dataset.tab === last)?.click();
+    if (!rendering && !document.body.classList.contains("designing")) updatePreview();
   </script>
+  <script type="module" src="/static/studio.js"></script>
 </body>
 </html>

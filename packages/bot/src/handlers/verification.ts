@@ -1,13 +1,14 @@
+import { applyAutoRoles } from './autoRole.ts';
 import {
   Client,
-  EmbedBuilder,
+  EmbedBuilder, MessageFlags,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
   TextChannel,
   ButtonInteraction,
 } from 'discord.js';
-import { prisma } from 'shared';
+import { configs } from '../../../shared/src/index.ts';
 
 export const VERIFY_BUTTON_PREFIX = 'verify:';
 
@@ -34,9 +35,10 @@ export async function setupVerificationMessage(
     throw new Error('Canal no encontrado o no es de texto');
   }
 
+  const cfg = configs.get(guildId);
   const embed = new EmbedBuilder()
-    .setColor('#5865F2')
-    .setTitle('🔒 Verificación')
+    .setColor(parseInt((cfg?.verificationColor ?? '#9664ff').slice(1), 16))
+    .setTitle(cfg?.verificationTitle || 'Verificación')
     .setDescription(message || 'Pulsa el botón de abajo para verificarte.');
 
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -49,7 +51,7 @@ export async function setupVerificationMessage(
 
   const textChannel = channel as TextChannel;
 
-  const cfg = await prisma.guildConfig.findUnique({ where: { guildId } });
+
   const existingId = cfg?.verificationMessageId;
 
   if (existingId) {
@@ -58,14 +60,11 @@ export async function setupVerificationMessage(
       await msg.edit({ embeds: [embed], components: [row] });
       console.log(`[Verificación] Mensaje editado en ${guild.name}`);
 
-      await prisma.guildConfig.update({
-        where: { guildId },
-        data: {
-          verificationChannel: channelId,
-          verificationRoleId: roleId,
-          verificationMessage: message,
-          verificationButtonText: buttonText,
-        },
+      configs.save(guildId, {
+        verificationChannel: channelId,
+        verificationRoleId: roleId,
+        verificationMessage: message,
+        verificationButtonText: buttonText,
       });
       return;
     } catch {
@@ -75,15 +74,12 @@ export async function setupVerificationMessage(
 
   const sent = await textChannel.send({ embeds: [embed], components: [row] });
 
-  await prisma.guildConfig.update({
-    where: { guildId },
-    data: {
-      verificationChannel: channelId,
-      verificationRoleId: roleId,
-      verificationMessage: message,
-      verificationButtonText: buttonText,
-      verificationMessageId: sent.id,
-    },
+  configs.save(guildId, {
+    verificationChannel: channelId,
+    verificationRoleId: roleId,
+    verificationMessage: message,
+    verificationButtonText: buttonText,
+    verificationMessageId: sent.id,
   });
 
   console.log(`[Verificación] Mensaje enviado en ${guild.name} (id: ${sent.id})`);
@@ -97,33 +93,41 @@ export async function handleVerifyButton(interaction: ButtonInteraction) {
   if (!interaction.guild) return;
 
   try {
+    const cfg = configs.get(interaction.guild.id);
+    if (!cfg?.verificationEnabled || cfg.verificationRoleId !== roleId ||
+        cfg.verificationMessageId !== interaction.message.id || cfg.verificationChannel !== interaction.channelId) {
+      return interaction.reply({ content: 'Verificación inactiva.', flags: MessageFlags.Ephemeral });
+    }
     const member = await interaction.guild.members.fetch(interaction.user.id);
     const role = interaction.guild.roles.cache.get(roleId);
 
     if (!role) {
       return interaction.reply({
         content: '❌ El rol de verificación ya no existe.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
 
     if (member.roles.cache.has(roleId)) {
       return interaction.reply({
         content: '✅ Ya estás verificado.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
 
     await member.roles.add(role);
+    if (cfg.rolesAfterVerification && cfg.welcomeAutoRoleEnabled) {
+      await applyAutoRoles(member, cfg.welcomeAutoRoleIds);
+    }
     await interaction.reply({
-      content: '✅ ¡Verificado! Ya tienes acceso al servidor.',
-      ephemeral: true,
+      content: cfg.verificationSuccess,
+      flags: MessageFlags.Ephemeral,
     });
   } catch (err) {
     console.error('Error en verificación:', err);
     await interaction.reply({
       content: '❌ No se pudo asignar el rol. Contacta a un admin.',
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     }).catch(() => {});
   }
 }

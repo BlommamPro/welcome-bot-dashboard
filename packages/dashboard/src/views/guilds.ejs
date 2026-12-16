@@ -1,45 +1,33 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <link rel="icon" href="<%= botIcon %>" />
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script defer src="/static/theme.js"></script>
   <title>Mis servidores</title>
   <link rel="stylesheet" href="/static/style.css" />
-  <style>
-    .guild-card.no-bot { opacity: 0.75; }
-    .guild-card.no-bot:hover { opacity: 1; }
-    .badge {
-      display: inline-block;
-      padding: .2rem .5rem;
-      border-radius: 4px;
-      font-size: .75rem;
-      font-weight: bold;
-      margin-top: .3rem;
-    }
-    .badge.no { background: #f23f4333; color: #f23f43; }
-    .invite-btn {
-      display: inline-block;
-      background: #5865f2;
-      color: white;
-      padding: .35rem .8rem;
-      border-radius: 6px;
-      text-decoration: none;
-      font-size: .8rem;
-      margin-top: .4rem;
-      font-weight: 600;
-    }
-    .invite-btn:hover { background: #4752c4; }
-  </style>
+
+  <link rel="stylesheet" href="/static/studio.css">
 </head>
 <body>
   <header>
-    <h1>Servidores administrados</h1>
+    <h1><span class="logo">W</span> Mis servidores</h1>
     <div class="user">
       <img src="https://cdn.discordapp.com/avatars/<%= user.id %>/<%= user.avatar %>.png" />
       <span><%= user.username %></span>
       <a href="/logout">Salir</a>
     </div>
   </header>
+  <section class="overview">
+    <div><small>WELCOME BOTS / RESUMEN</small><h2>Tu comunidad</h2></div>
+    <% for (const [label,count] of [['Conectados',guilds.filter(g=>g.hasBot).length],['Bienvenidas',guilds.filter(g=>configs[g.id]?.welcomeEnabled).length],['Registros',guilds.filter(g=>configs[g.id]?.logsEnabled).length],['Verificación',guilds.filter(g=>configs[g.id]?.verificationEnabled).length]]) { %>
+      <div><strong><%= count %></strong><small><%= label %></small></div>
+    <% } %>
+  </section>
+  <div class="toolbar"><input type="search" placeholder="Buscar servidor…" aria-label="Buscar servidor" oninput="document.querySelectorAll('.guild-card').forEach(c=>c.hidden=!c.querySelector('h3').textContent.toLowerCase().includes(this.value.toLowerCase()))"><small><%= guilds.length %> servidores</small></div>
   <main class="grid">
+    <% if (!guilds.length) { %><p>No hay servidores disponibles. Comprueba los permisos y GUILD_IDS.</p><% } %>
     <% guilds.forEach(g => { const c = configs[g.id]; %>
       <% if (g.hasBot) { %>
         <a class="guild-card" href="/guilds/<%= g.id %>">
@@ -51,8 +39,8 @@
           <div>
             <h3><%= g.name %></h3>
             <p>
-              <%= c?.welcomeEnabled ? '🟢 Bienvenidas ON' : '⚪ Bienvenidas OFF' %> ·
-              <%= c?.goodbyeEnabled ? '🟢 Despedidas ON' : '⚪ Despedidas OFF' %>
+              <%= c?.welcomeEnabled ? 'Bienvenida activa' : 'Sin bienvenida' %> ·
+              <%= c?.goodbyeEnabled ? 'Despedida activa' : 'Sin despedida' %> · <%= c?.logsEnabled ? 'Registros activos' : 'Sin registros' %>
             </p>
           </div>
         </a>

@@ -1,9 +1,10 @@
+import { drawEffect } from '../../dashboard/src/public/effects.js';
 import { createCanvas, loadImage, GlobalFonts, Image } from '@napi-rs/canvas';
 import path from 'node:path';
-import { FONTS_DIR, UPLOADS_DIR } from './paths.js';
+import { FONTS_DIR, UPLOADS_DIR } from './paths.ts';
 
 const FONT_FILES: Record<string, string> = {
-  Inter: 'Inter-Bold.ttf',
+  Inter: 'Inter_18pt-Bold.ttf',
   Poppins: 'Poppins-Bold.ttf',
   Montserrat: 'Montserrat-Bold.ttf',
   Roboto: 'Roboto-Bold.ttf',
@@ -37,7 +38,7 @@ async function loadImageCached(src: string): Promise<Image> {
 
   let img: Image;
   if (/^https?:\/\//i.test(src)) {
-    const res = await fetch(src);
+    const res = await fetch(src, { signal: AbortSignal.timeout(6000) });
     if (!res.ok) throw new Error(`No se pudo descargar la imagen: ${res.status}`);
     const buf = Buffer.from(await res.arrayBuffer());
     img = await loadImage(buf);
@@ -45,7 +46,17 @@ async function loadImageCached(src: string): Promise<Image> {
     img = await loadImage(src);
   }
 
-  IMG_CACHE.set(src, { img, ts: now });
+  const pixels = img.width * img.height;
+  if (pixels <= 4_000_000) {
+    let total = pixels;
+    for (const entry of IMG_CACHE.values()) total += entry.img.width * entry.img.height;
+    for (const [key, entry] of IMG_CACHE) {
+      if (total <= 4_000_000 && IMG_CACHE.size < 32 && now - entry.ts < IMG_TTL) break;
+      total -= entry.img.width * entry.img.height;
+      IMG_CACHE.delete(key);
+    }
+    IMG_CACHE.set(src, { img, ts: now });
+  }
   return img;
 }
 
@@ -59,6 +70,7 @@ export interface CardOptions {
   bgColor2: string;
   bgAngle: number;
   blur: number;
+  effect?: string;
   bgImage?: string | null;
   overlayColor: string;
   overlayOpacity: number;
@@ -144,7 +156,15 @@ function roundRectPath(ctx: any, x: number, y: number, w: number, h: number, r: 
   ctx.closePath();
 }
 
-export async function renderCard(opts: CardOptions): Promise<Buffer> {
+let pending = Promise.resolve();
+
+export function renderCard(opts: CardOptions): Promise<Buffer> {
+  const job = pending.then(() => drawCard(opts));
+  pending = job.then(() => {}, () => {});
+  return job;
+}
+
+async function drawCard(opts: CardOptions): Promise<Buffer> {
   registerFonts();
 
   const canvas = createCanvas(opts.width, opts.height);
@@ -155,9 +175,11 @@ export async function renderCard(opts: CardOptions): Promise<Buffer> {
     roundRectPath(ctx, 0, 0, opts.width, opts.height, opts.borderRadius);
     ctx.clip();
     await drawBackground(ctx, opts);
+    drawEffect(ctx, opts.width, opts.height, opts.effect);
     ctx.restore();
   } else {
     await drawBackground(ctx, opts);
+    drawEffect(ctx, opts.width, opts.height, opts.effect);
   }
 
   if (opts.overlayOpacity > 0) {
@@ -191,14 +213,14 @@ export async function renderCard(opts: CardOptions): Promise<Buffer> {
   }
 
   const positions = computeLayout(opts);
-  await drawAvatar(ctx, opts, positions.avatar);
+  if (positions.avatar.size) await drawAvatar(ctx, opts, positions.avatar);
   drawTexts(ctx, opts, positions);
 
   if (opts.watermarkEnabled && opts.watermarkUrl) {
     await drawWatermark(ctx, opts);
   }
 
-  return canvas.toBuffer('image/png');
+  return canvas.encode('png');
 }
 
 async function drawBackground(ctx: any, opts: CardOptions) {
@@ -272,7 +294,8 @@ async function drawAvatar(
 
     if (opts.avatarBorderW > 0) {
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      if (opts.avatarRound) ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      else ctx.rect(cx - r, cy - r, size, size);
       ctx.strokeStyle = opts.avatarBorder;
       ctx.lineWidth = opts.avatarBorderW;
       ctx.stroke();
@@ -349,7 +372,7 @@ function drawTexts(ctx: any, opts: CardOptions, pos: any) {
     applyShadow(ctx, opts.usernameShadow, '#000000', 6);
     ctx.fillText(
       opts.username,
-      pos.align === 'left' ? pos.textX : opts.width / 2 + opts.usernameX,
+      (pos.align === 'left' ? 240 : opts.width / 2) + opts.usernameX,
       pos.usernameY,
     );
     applyShadow(ctx, false, '', 0);
@@ -370,7 +393,7 @@ function drawTexts(ctx: any, opts: CardOptions, pos: any) {
   applyShadow(ctx, opts.subtitleShadow, opts.subtitleShadowColor, opts.subtitleShadowBlur);
   ctx.fillText(
     opts.subtitle,
-    pos.align === 'left' ? pos.textX : opts.width / 2 + opts.subtitleX,
+    (pos.align === 'left' ? 240 : opts.width / 2) + opts.subtitleX,
     pos.subtitleY,
   );
   applyShadow(ctx, false, '', 0);

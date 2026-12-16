@@ -4,3 +4,5 @@ data/
 uploads/
 !uploads/.gitkeep
 backups/
+.pnpm-store/
+/*.zip

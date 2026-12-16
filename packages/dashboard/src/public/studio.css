@@ -1,0 +1,107 @@
+@font-face{font-family:Inter;src:url('/fonts/Inter_18pt-Bold.ttf');font-weight:700;font-display:swap}
+@font-face{font-family:Montserrat;src:url('/fonts/Montserrat-Bold.ttf');font-weight:700;font-display:swap}
+@font-face{font-family:Roboto;src:url('/fonts/Roboto-Bold.ttf');font-weight:700;font-display:swap}
+@font-face{font-family:RobotoMono;src:url('/fonts/RobotoMono-Bold.ttf');font-weight:700;font-display:swap}
+body{
+  --glass:color-mix(in srgb,var(--surface) 83%,transparent);
+  background:radial-gradient(ellipse at 10% 8%,color-mix(in srgb,var(--accent) 21%,transparent),transparent 43%),
+    radial-gradient(ellipse at 95% 82%,#563fb832,transparent 44%),var(--bg);
+  background-attachment:fixed;
+}
+header,.glass,.card,.preview-card,.guild-card,.switchbar,.overview{
+  background:var(--glass);border:1px solid #ffffff17;
+  box-shadow:inset 0 1px #ffffff06,0 12px 34px #0300181f;
+}
+header,.switchbar,.center .card{backdrop-filter:blur(22px)}
+header{background:color-mix(in srgb,var(--bg) 83%,transparent);border-width:0 0 1px}
+h1,h2,h3,.logo,.overview strong{font-family:Inter,system-ui,sans-serif}
+.btn,.logo,.invite-btn{background:linear-gradient(115deg,var(--fill),color-mix(in srgb,var(--accent) 65%,#6822dd));box-shadow:0 5px 20px color-mix(in srgb,var(--accent) 22%,transparent)}
+.logo{font-size:17px;transform:rotate(-6deg);border:1px solid #ffffff44}
+.center .card,.overview{isolation:isolate;position:relative;overflow:hidden}
+.center .card:before,.overview:before{
+  content:'';position:absolute;z-index:-1;inset:-140px -170px auto auto;width:460px;height:380px;
+  background:repeating-radial-gradient(ellipse,#ffffff24 0 1px,transparent 1px 11px),radial-gradient(ellipse,var(--fill),transparent 70%);
+  mask-image:linear-gradient(100deg,transparent,#000);transform:rotate(-28deg);pointer-events:none
+}
+.center .card{padding:58px 35px 35px;border-radius:26px}.center .card:before{top:-245px}
+.overview,.switchbar,#studio{width:min(95%,1540px);margin:20px auto}
+.overview,.switchbar,.metrics,.metrics span,.deskbar,.mode,#studio h3{display:flex;align-items:center}
+.overview,.switchbar{border-radius:18px;justify-content:space-between;padding:12px 18px;gap:16px}
+.overview{padding:32px 5%;background:linear-gradient(110deg,var(--surface),color-mix(in srgb,var(--fill) 50%,var(--surface)))}
+.overview strong{display:block;font-size:30px}.overview h2{font-size:26px;margin:5px 0}
+.overview small{color:#eeebff}.guild-card{transition:transform .18s,border-color .18s}.guild-card:hover{transform:translateY(-4px)}
+.metrics{gap:26px;color:var(--muted);font-size:13px}.metrics span{gap:6px}.metrics b{color:white}
+svg{flex:none}.metrics svg,#studio h3 svg{color:var(--ink)}
+.mode{background:#09091685;border-radius:11px;padding:4px;gap:3px}
+.mode button,.deskbar button:not(.btn),#layers button{border:0;background:transparent;color:var(--muted);padding:8px 12px;white-space:nowrap}
+.designing #designMode,body:not(.designing) #configMode,.mode button[aria-pressed=true],#layers button[aria-pressed=true],.deskbar #snap[aria-pressed=true]{
+  color:#fff;background:color-mix(in srgb,var(--accent) 25%,#171526);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)
+}
+#studio,.designing #settings{display:none}
+.designing #studio{display:grid;gap:16px;grid-template-columns:222px minmax(0,1fr) 260px;align-items:start}
+.glass{border-radius:20px;min-width:0;padding:18px}
+#studio h3{gap:10px;font-size:16px}
+#designs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}
+#designs button{padding:0 0 6px;overflow:hidden;display:grid;gap:5px;font-size:11px;background:#12121c96}
+#designs canvas{width:100%;transition:transform .25s}#designs button:hover canvas{transform:scale(1.08)}
+#layers{display:grid;gap:3px}#layers button{justify-content:start;font-weight:500}
+#layers button:before{content:'T';color:var(--ink);font-weight:bold;width:18px}
+#layers button:first-child:before{content:'◎'}#layers button:last-child:before{content:'▧'}
+#studio .desk{padding:0;overflow:hidden}
+.deskbar{gap:4px;padding:14px;flex-wrap:wrap}
+.deskbar .mode,.deskbar small{margin-right:auto}
+.deskbar button:not(.btn):hover,#layers button:hover{background:#ffffff10;color:white}
+.deskbar button:disabled{opacity:.4;cursor:default}
+.stage{
+  display:flex;align-items:safe center;overflow:auto;position:relative;isolation:isolate;
+  background:radial-gradient(#ffffff17 1px,transparent 1px) 0 0/16px 16px,#08091188;
+  height:clamp(372px,53vh,740px);padding:30px;border-block:1px solid var(--edge)
+}
+#sheet{position:relative;width:100%;margin:auto;flex:none;filter:drop-shadow(0 12px 20px #05031040)}
+#artboard{width:100%;display:block;touch-action:none;cursor:grab;outline:0}
+#artboard:active{cursor:grabbing}
+#selection,#guide{position:absolute;pointer-events:none}
+#selection{outline:1.5px solid #f1ddff;outline-offset:3px;box-shadow:0 0 0 3px #8955ff80}
+#selection i{position:absolute;width:8px;height:8px;background:white;border:1px solid #7142d0;border-radius:2px}
+#selection i:nth-child(1){top:-8px;left:-8px}#selection i:nth-child(2){top:-8px;right:-8px}
+#selection i:nth-child(3){bottom:-8px;left:-8px}#selection i:nth-child(4){bottom:-8px;right:-8px}
+#guide{display:none;top:0;left:50%;height:100%;border-left:1px dashed #ff91fc}
+#hint{font-size:12px;padding:0 17px;margin-bottom:14px}
+.bottom{padding:8px 16px}
+#controls,#sampleControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#controls strong{color:var(--ink);border-top:1px solid var(--edge);padding-top:12px}
+#controls label,#sampleControls label{margin:0}
+#controls strong,#controls label:not(:has(input[type=number],input[type=color])){grid-column:1/-1}
+#controls input,#controls select{padding:8px;height:38px}
+#controls input[type=color]{padding:3px}#controls input[type=checkbox]{height:16px}
+.inspector>button{margin-top:14px;width:100%;padding:9px}
+.inspector details{margin-top:18px}.inspector summary{margin-bottom:12px}
+@media(min-width:1101px){.desk{position:sticky;top:92px}}
+@media(max-width:1100px){
+  .designing #studio{grid-template-columns:minmax(0,1fr) 240px}
+  .library{grid-column:1/-1;display:flex;align-items:center;gap:8px;overflow:auto}
+  #studio .library h3{display:none}#designs,#layers{display:flex;gap:6px;margin:0}
+  #designs button{width:78px;flex:none}.metrics span:last-child{display:none}
+}
+@media(max-width:760px){
+  .switchbar,#studio{margin:10px auto}.switchbar{flex-wrap:wrap;justify-content:center;gap:8px;padding:8px}
+  .metrics{gap:14px;font-size:12px}.overview{flex-wrap:wrap}.overview>div:first-child{width:100%}
+  .designing #studio{grid-template-columns:100%;gap:10px}
+  .library{padding:9px;display:block}#designs{overflow-x:auto;scrollbar-width:thin}#layers{margin-top:6px}
+  .stage{height:clamp(210px,34vh,360px);padding:14px}
+  .deskbar{padding:7px;gap:1px}.deskbar button:not(.btn),#layers button,.deskbar .btn{padding:7px;font-size:12px}
+  #layers button:before{display:none}.glass{border-radius:14px}
+  #hint{margin-bottom:8px}.save-badge{display:none}.theme .card{right:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .glass,.tab-panel.active,.guild-card,.overview{animation:appear .25s ease-out}
+  @keyframes appear{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  button:active:not(:disabled){transform:scale(.97)}
+}
+.discord-embed.plain{background:transparent}
+.discord-embed.plain :is(.discord-embed-bar,.discord-embed-author,.discord-embed-title,.discord-embed-footer,.discord-embed-thumb){display:none!important}
+
+.log-style{margin:10px 0 24px}
+.log-style fieldset{margin:14px 0;border:1px solid var(--edge);border-radius:12px;min-width:0}
+.log-style legend{font-weight:600;padding:0 6px}
+.log-example{padding:14px;border-left:4px solid;border-radius:6px;margin-bottom:10px;background:#25262b;font-weight:700;overflow-wrap:anywhere}
