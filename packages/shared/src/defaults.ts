@@ -9,6 +9,7 @@ export const defaults = {
   logStyles: {} as Record<string,{title:string,icon:string,color:string}>,
   logRoutes: {} as Record<string, {channel:string, hook:string}>,
   logContent: false, logFiles: false,
+  logAvatar: '',
   logsEnabled: false, logHook: '', logChannel: '', logName: 'WelcomeBots', logColor: '#9767ff',
   logGroups: 'members,roles,moderation,messages,voice,channels,server,panel',
   welcomeVariants: '', goodbyeVariants: '',

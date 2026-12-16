@@ -18,6 +18,7 @@ export const styles = {
   move:['voice','🔀','Cambio de sala','#3b82f6'],
   channelNew:['channels','📢','Canal creado','#10b981'],
   channelEdit:['channels','🛠️','Canal actualizado','#818cf8'],
+  channelPermissions:['channels','🔐','Permisos del canal actualizados','#2498ff'],
   channelDelete:['channels','💥','Canal eliminado','#f43f5e'],
   threadNew:['channels','🧵','Hilo creado','#22d3ee'],
   threadDelete:['channels','✂️','Hilo eliminado','#fb7185'],

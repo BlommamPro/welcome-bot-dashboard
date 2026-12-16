@@ -27,7 +27,7 @@ El bot funciona con una lista privada de servidores autorizados. El panel usa Di
 | Mensaje privado | Envía un saludo personal en texto simple o con título y color. |
 | Verificación | Publica un botón, concede un rol y personaliza la respuesta privada. |
 | Invitaciones | Intenta identificar al invitador y muestra un texto alternativo si hay dudas. |
-| Registros | Distribuye 29 tipos de eventos en nueve categorías mediante webhooks. |
+| Registros | Distribuye 30 tipos de eventos en nueve categorías mediante webhooks. |
 
 El panel incluye búsqueda de servidores, contador de miembros y módulos activos, tema configurable y un icono de pestaña que cambia según el servidor. La apariencia del panel se guarda en el navegador. Los ajustes del bot se guardan en SQLite.
 
@@ -183,21 +183,35 @@ Elige la composición antes de posicionar las capas. Cambiarla restablece las po
 
 ## Registros
 
-En **Configuración → Registros**, selecciona un canal privado, activa las categorías necesarias y guarda. El bot crea o reutiliza un webhook. Puedes compartir un canal general o asignar un destino y un webhook específicos a cada categoría.
+En **Configuración → Registros**, selecciona un canal privado, activa las categorías necesarias y guarda. El bot crea o reutiliza un webhook. El nombre y la foto (PNG, JPG o WebP de hasta 1 MiB) se aplican a los webhooks activos del servidor. Puedes compartir un canal general o asignar un destino y un webhook específicos a cada categoría.
 
 | Categoría | Eventos |
 | --- | --- |
 | Miembros | Entradas, salidas y cambios de apodo. |
-| Roles | Asignación, retirada, creación, modificación y eliminación. |
+| Roles | Asignación, retirada, creación y eliminación con permisos explícitos, cambios de propiedades y permisos añadidos o retirados. |
 | Moderación | Baneos, retirada de baneos y cambios de aislamiento. |
 | Mensajes | Ediciones, eliminaciones individuales y borrados masivos. |
 | Voz | Entradas, salidas y cambios de sala. |
-| Canales | Creación, cambios y eliminación de canales, apertura y eliminación de hilos. |
+| Canales | Creación, cambios y eliminación de canales, permisos por rol o usuario y apertura o eliminación de hilos. |
 | Servidor | Cambios del servidor, emojis e invitaciones. |
 | Panel | Usuario que guardó la configuración y cambios de activación de módulos. |
 | Auditoría | Acción, responsable, objetivo, motivo y cambios disponibles en Discord. |
 
 En **Eventos y destinos → Personalizar eventos** puedes editar el icono, título y color de cada acción. Los eventos mantienen su propio embed aunque se agrupen en un envío. El autor de un mensaje eliminado y el responsable de borrarlo pueden ser personas distintas. Consulta **Auditoría** para identificar al responsable cuando Discord lo indique.
+
+### Cómo interpretar los cambios de permisos
+
+| Evento | Qué muestra el registro |
+| --- | --- |
+| Canal creado o eliminado | Nombre, ID, tipo, categoría, posición y, cuando corresponda, tema o límite de usuarios. |
+| Canal modificado | Valores anteriores y nuevos de las propiedades que cambiaron, como nombre, categoría, modo lento o bitrate. |
+| Permisos del canal | Un registro por rol o usuario afectado. Distingue permisos concedidos, denegados y excepciones retiradas. |
+| Rol creado o eliminado | Permisos explícitos, color, posición, posibilidad de mencionarlo y visibilidad separada en la lista de miembros. |
+| Rol modificado | Permisos añadidos y retirados, junto con los valores anteriores y nuevos de las propiedades modificadas. |
+
+Por ejemplo, si un rol pierde la excepción que le permitía enviar mensajes, el registro muestra **Permisos retirados**. Si el canal pasa a prohibirle enviar mensajes de forma explícita, muestra **Denegados**. Al retirar una excepción, el acceso depende de los demás permisos aplicables.
+
+Activa **Auditoría** y concede **Ver el registro de auditoría** para mostrar el responsable y el motivo cuando estén disponibles. El bot intenta vincular los eventos cercanos en el tiempo. Si hay varias coincidencias o la información llega tarde, consulta la entrada de auditoría por separado.
 
 ### Contenido y adjuntos
 

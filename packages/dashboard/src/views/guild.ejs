@@ -389,6 +389,13 @@
             <label>Canal general · usa un canal privado<select class="log-target" name="logChannel" disabled data-current="<%= config.logChannel %>"><option>Cargando…</option></select></label>
             <small>Al guardar se crea o reutiliza un webhook. El bot y tú necesitáis Gestionar webhooks. Desactivarlo detiene los envíos y conserva el webhook.</small>
             <label>Nombre del webhook<input name="logName" maxlength="80" value="<%= config.logName %>"></label>
+            <div class="log-profile">
+              <img id="logPhoto" width="48" height="48" src="<%= config.logAvatar ? '/uploads/'+config.logAvatar : botIcon %>" alt="">
+              <strong id="logIdentity"><%= config.logName %></strong><span class="discord-badge">APP</span>
+            </div>
+            <label>Foto del webhook<input type="file" name="logAvatar" accept="image/png,image/jpeg,image/webp"></label>
+            <small>PNG, JPG o WebP de hasta 1 MiB. Al guardar, el nombre y la foto se aplican a los webhooks activos de este servidor.</small>
+            <% if (config.logAvatar) { %><label><input type="checkbox" name="removeLogAvatar"> Quitar foto del webhook</label><% } %>
             <p>Personaliza el título, el icono y el color de cada acción en su categoría. Activa Auditoría para identificar a los responsables de acciones administrativas.</p>
             <label><input type="checkbox" name="repairHook"> Comprobar o reparar webhook al guardar</label>
           </div>
@@ -427,6 +434,8 @@
                           <b>Usuario</b> @Alex<br><b>Rol <%= id==='grant'?'añadido':'retirado' %></b> @Miembro<br><b>Motivo</b> Verificación
                         <% } else if (id==='mute') { %>
                           <b>Usuario</b> @Alex<br><b>Tiempo restante</b> en 10 minutos<br><b>Motivo</b> Mensajes repetidos
+                        <% } else if (id==='channelPermissions') { %>
+                          <b>Canal</b> #soporte<br><b>Rol</b> @Miembro<br><b>Denegados</b> SendMessages, AddReactions
                         <% } else if (group==='channels') { %>
                           <b>Canal</b> #general<br><b>ID</b> 123456789012345678
                         <% } else { %>
@@ -969,6 +978,18 @@
       } catch (e) { document.querySelectorAll('.role-list').forEach(list => list.textContent = 'No se pudieron cargar los recursos. Recarga la página.'); }
     }
 
+    let photoUrl;
+    const photo = document.getElementById('logPhoto');
+    const previousPhoto = photo.src;
+    form.elements.logName.oninput = e => document.getElementById('logIdentity').textContent = e.target.value || 'WelcomeBots';
+    function showLogPhoto() {
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      const file = form.elements.logAvatar.files[0];
+      photoUrl = file && URL.createObjectURL(file);
+      photo.src = photoUrl || (form.elements.removeLogAvatar?.checked ? '<%= botIcon %>' : previousPhoto);
+    }
+    form.elements.logAvatar.onchange = showLogPhoto;
+    form.elements.removeLogAvatar?.addEventListener('change',showLogPhoto);
     for (const box of form.querySelectorAll('.log-style fieldset')) {
       const [icon,color,title] = box.querySelectorAll('input');
       const example = box.querySelector('.log-example');

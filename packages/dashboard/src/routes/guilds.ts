@@ -12,7 +12,7 @@ import { handleMemberAdd } from '../../../bot/src/handlers/welcome.ts';
 import { handleMemberRemove } from '../../../bot/src/handlers/goodbye.ts';
 import { setupVerificationMessage } from '../../../bot/src/handlers/verification.ts';
 import { cacheGuildInvites } from '../../../bot/src/handlers/invites.ts';
-import { unlink } from 'node:fs/promises';
+import { readFile, unlink } from 'node:fs/promises';
 
 const storage = multer.diskStorage({
   destination: UPLOADS_DIR,
@@ -159,6 +159,7 @@ export function guildRouter(client: Client) {
   });
 
   router.post('/:id', upload.fields([
+    { name: 'logAvatar', maxCount: 1 },
     { name: 'welcomeImage', maxCount: 1 },
     { name: 'goodbyeImage', maxCount: 1 },
   ]), async (req: any, res) => {
@@ -374,12 +375,18 @@ export function guildRouter(client: Client) {
           data[kind+key] = lines.join('\n');
         }
       }
+      if (files.logAvatar && b.logChannel === undefined) throw Error('Espera a que carguen los canales.');
       if (b.logChannel !== undefined) {
         const actor = res.locals.actor;
         data.logsEnabled = bool(b.logsEnabled);
         data.logChannel = String(b.logChannel);
 
         data.logName = str(b.logName,'WelcomeBots').trim().slice(0,80) || 'WelcomeBots';
+        const photo = files.logAvatar?.[0];
+        if (photo && (photo.size > 1024*1024 || !['image/png','image/jpeg','image/webp'].includes(photo.mimetype)))
+          throw Error('Elige una foto PNG, JPG o WebP de hasta 1 MiB.');
+        data.logAvatar = photo?.filename ?? (bool(b.removeLogAvatar) ? '' : previous?.logAvatar || '');
+        const changedProfile = data.logName !== previous?.logName || data.logAvatar !== previous?.logAvatar;
         data.logGroups = ['members','roles','moderation','messages','voice','channels','server','panel','audit']
           .filter(key=>bool(b['log_'+key])).join(',');
         if (data.logsEnabled && !data.logGroups) throw Error('Selecciona al menos una categoría de registros.');
@@ -397,7 +404,9 @@ export function guildRouter(client: Client) {
         data.logRoutes = {};
         const groups = ['members','roles','moderation','messages','voice','channels','server','panel','audit'];
         const enabled = data.logsEnabled ? data.logGroups.split(',') : [];
-        const repair = bool(b.repairHook);
+        const repair = bool(b.repairHook) || changedProfile;
+        const profile = {name:data.logName, avatar:data.logAvatar && data.logsEnabled
+          ? await readFile(path.join(UPLOADS_DIR,path.basename(data.logAvatar))) : null};
         for (const key of groups) {
           const channel = String(b['route_'+key] ?? previous?.logRoutes[key]?.channel ?? '');
           if (!channel) continue;
@@ -409,12 +418,12 @@ export function guildRouter(client: Client) {
         if (enabled.length && data.logContent && process.env.MESSAGE_CONTENT !== 'true')
           throw Error('Activa Message Content Intent en Discord y MESSAGE_CONTENT=true en el entorno. Reinicia el bot.');
         if (enabled.length && data.logChannel && (repair || !previous?.logHook || previous.logChannel !== data.logChannel || !previous.logsEnabled))
-          data.logHook = await provision(server,actor,data.logChannel);
+          data.logHook = await provision(server,actor,data.logChannel,'',profile);
         else if (previous?.logChannel !== data.logChannel) data.logHook = '';
         for (const key of enabled) {
           const dest = data.logRoutes[key];
           if (dest && (repair || !dest.hook || !previous?.logsEnabled || !previous.logGroups.split(',').includes(key)))
-            dest.hook = await provision(server,actor,dest.channel,key);
+            dest.hook = await provision(server,actor,dest.channel,key,profile);
         }
       }
     } catch (error) {
@@ -431,7 +440,7 @@ export function guildRouter(client: Client) {
     if (previous?.welcomeTrackInvites !== data.welcomeTrackInvites) {
       void cacheGuildInvites(botGuilds.get(guild.id)!);
     }
-    for (const key of ['welcomeImage', 'goodbyeImage'] as const) {
+    for (const key of ['welcomeImage', 'goodbyeImage', 'logAvatar'] as const) {
       const old = previous?.[key];
       if (old && key in data && old !== data[key] && /^[a-f0-9-]{36}\.\w+$/i.test(old)) {
         await unlink(path.join(UPLOADS_DIR, old)).catch(() => {});

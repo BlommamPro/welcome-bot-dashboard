@@ -111,3 +111,6 @@ svg{flex:none}.metrics svg,#studio h3 svg{color:var(--ink)}
 .log-example blockquote{margin:10px 0;padding-left:10px;border-left:3px solid #51525b;color:#d1d2d6}
 .log-example small{display:block;margin-top:10px;font-size:11px}
 .log-example p{margin-bottom:6px}
+
+.log-profile{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.log-profile img{border-radius:50%;object-fit:cover}

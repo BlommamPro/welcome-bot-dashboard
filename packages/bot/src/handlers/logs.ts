@@ -1,4 +1,5 @@
-import { AuditLogEvent, Events, ChannelType, type Client, type Guild, type GuildMember, type Webhook } from 'discord.js';
+import { channelInfo, channelChanges } from './channelLogs.ts';
+import { AuditLogEvent, Events, ChannelType, type Client, type Guild, type GuildMember, type Role, type Webhook } from 'discord.js';
 import { allowed, configs } from '../../../shared/src/index.ts';
 
 const hooks = new Map<string, Webhook>();
@@ -38,7 +39,7 @@ export function formatLog(entry:LogItem, cfg:Settings, guild?:Guild) {
   const fields:{name:string,value:string,inline:boolean}[]=[];
   for (const [key,raw] of Object.entries(values)) {
     let name=key, value=raw || 'Sin datos';
-    if (['Antes','Después','Contenido eliminado'].includes(key)) {
+    if (['Antes','Después','Contenido eliminado','Permisos','Permisos añadidos','Permitidos','Denegados','Permisos retirados','Denegaciones retiradas'].includes(key)) {
       fields.push({name,value:value.length>1024?value.slice(0,1000)+'…':value,inline:false});
       continue;
     }
@@ -108,7 +109,7 @@ async function deliver(guild: Guild, group: string, target: string, entries: Log
   }
 }
 
-export async function provision(guild: Guild, member: GuildMember, id: string, group = '') {
+export async function provision(guild: Guild, member: GuildMember, id: string, group = '', profile?: {name:string,avatar:Buffer|null}) {
   const ch = guild.channels.cache.get(id);
   if (!ch || ch.type !== ChannelType.GuildText || !ch.permissionsFor(member).has(['ManageWebhooks','ViewChannel','SendMessages'])
     || !ch.permissionsFor(guild.members.me!).has(['ManageWebhooks','ViewChannel'])) {
@@ -123,7 +124,11 @@ export async function provision(guild: Guild, member: GuildMember, id: string, g
     const list = await ch.fetchWebhooks().catch(()=>{ throw Error('No se pudieron consultar los webhooks del canal.'); });
     const owned = list.find(w => w.owner?.id === guild.client.user.id && w.token &&
       (w.id === old || w.name === name));
-    const hook = owned ?? await ch.createWebhook({name}).catch(()=>{ throw Error('No se pudo crear el webhook. Revisa los permisos y el límite del canal.'); });
+    const hook = await (owned
+      ? profile ? owned.edit(profile) : Promise.resolve(owned)
+      : ch.createWebhook(profile ?? {name})).catch(()=>{
+        throw Error('No se pudo actualizar el webhook. Revisa nombre, imagen, permisos y límite del canal.');
+      });
     if (hooks.size >= 64) hooks.delete(hooks.keys().next().value!);
     hooks.set(hook.id,hook);
     return hook.id;
@@ -167,6 +172,34 @@ function auditValue(value:unknown):string {
   return typeof value==='object' ? 'Configuración compleja' : String(value);
 }
 
+const yesNo = (value:boolean) => value ? 'Sí' : 'No';
+
+export function roleLog(role:Role, previous?:Role, deleted=false):LogItem {
+  const fields:Record<string,string>={Nombre:role.name,ID:role.id};
+  if (!previous) {
+    Object.assign(fields,{Color:role.hexColor,Posición:String(role.rawPosition),
+      Mencionable:yesNo(role.mentionable),'Mostrar por separado':yesNo(role.hoist),
+      Permisos:role.permissions.toArray().join(', ') || 'Sin permisos explícitos'});
+    return {...item(deleted?'roleDelete':'roleNew',fields),auditKey:role.id+(deleted?':RoleDelete':':RoleCreate')};
+  }
+  const changes=[
+    ['Nombre',previous.name,role.name],['Color',previous.hexColor,role.hexColor],
+    ['Posición',previous.rawPosition,role.rawPosition],
+    ['Mencionable',yesNo(previous.mentionable),yesNo(role.mentionable)],
+    ['Mostrar por separado',yesNo(previous.hoist),yesNo(role.hoist)],
+    ['Icono',previous.icon || previous.unicodeEmoji || 'Sin icono',role.icon || role.unicodeEmoji || 'Sin icono']
+  ].filter(row=>row[1]!==row[2]);
+  if (changes.length) {
+    fields.Antes=changes.map(row=>row[0]+' · '+row[1]).join('\n');
+    fields.Después=changes.map(row=>row[0]+' · '+row[2]).join('\n');
+  }
+  const before=previous.permissions.toArray(), after=role.permissions.toArray();
+  const added=after.filter(p=>!before.includes(p)), removed=before.filter(p=>!after.includes(p));
+  if (added.length) fields['Permisos añadidos']=added.join(', ');
+  if (removed.length) fields['Permisos retirados']=removed.join(', ');
+  return {...item('roleEdit',fields),auditKey:role.id+':RoleUpdate'};
+}
+
 export function installLogs(c:Client) {
   c.on(Events.GuildAuditLogEntryCreate,(e,g)=>{
     const action=AuditLogEvent[e.action] ?? String(e.action);
@@ -178,6 +211,8 @@ export function installLogs(c:Client) {
     const changes=e.changes || [];
     if (allowed.has(g.id) && e.targetId && e.executorId && configs.get(g.id)?.logGroups.split(',').includes('audit')) {
       const remember = (suffix:string) => recordAudit(g.id+':'+e.targetId+':'+suffix,e.createdTimestamp,e.executorId!,e.reason||'');
+      if (['ChannelCreate','ChannelDelete','ChannelUpdate','RoleCreate','RoleDelete','RoleUpdate'].includes(action)) remember(action);
+      if (action.startsWith('ChannelOverwrite') && e.extra && 'id' in e.extra) remember('overwrite:'+e.extra.id);
       for (const change of changes) {
         if ((change.key==='$add'||change.key==='$remove') && Array.isArray(change.new)) {
           for (const role of change.new) remember((change.key==='$add'?'grant:':'revoke:')+role.id);
@@ -226,29 +261,17 @@ export function installLogs(c:Client) {
     if(a.channelId!==b.channelId) logEvent(b.guild,item(!a.channelId?'connect':!b.channelId?'disconnect':'move',
       {Miembro:user(b.id),Antes:channel(a.channelId),Después:channel(b.channelId)}));
   });
-  c.on(Events.ChannelCreate,ch=>logEvent(ch.guild,item('channelNew',{Canal:channel(ch.id),Nombre:ch.name})));
-  c.on(Events.ChannelDelete,ch=>{if('guild' in ch) logEvent(ch.guild,item('channelDelete',{Nombre:ch.name,ID:ch.id}));});
+  c.on(Events.ChannelCreate,ch=>logEvent(ch.guild,{...item('channelNew',channelInfo(ch)),auditKey:ch.id+':ChannelCreate'}));
+  c.on(Events.ChannelDelete,ch=>{
+    if ('guild' in ch) logEvent(ch.guild,{...item('channelDelete',channelInfo(ch)),auditKey:ch.id+':ChannelDelete'});
+  });
   c.on(Events.ChannelUpdate,(a,b)=>{
-    if(!('guild' in b) || !('guild' in a)) return;
-    const fields:Record<string,string>={Canal:channel(b.id),ID:b.id,Tipo:b.isVoiceBased()?'Voz':'Texto u otro'};
-    if(a.name!==b.name) {fields.Antes=a.name;fields.Después=b.name;}
-    else if('topic' in a && 'topic' in b && a.topic!==b.topic) {
-      fields.Antes=a.topic||'Sin tema';fields.Después=b.topic||'Sin tema';
-    } else fields.Detalle='Consulta la auditoría para ver el cambio.';
-    logEvent(b.guild,{...item('channelEdit',fields),auditKey:a.name!==b.name?b.id+':name:'+b.name:undefined});
+    if (!('guild' in b) || !('guild' in a) || !allowed.has(b.guild.id)) return;
+    for (const change of channelChanges(a,b)) logEvent(b.guild,change);
   });
-  c.on(Events.GuildRoleCreate,r=>logEvent(r.guild,item('roleNew',{Rol:r.name,ID:r.id})));
-  c.on(Events.GuildRoleDelete,r=>logEvent(r.guild,item('roleDelete',{Rol:r.name,ID:r.id})));
-  c.on(Events.GuildRoleUpdate,(a,b)=>{
-    const fields:Record<string,string>={Rol:'<@&'+b.id+'>'};
-    const changes=[['Nombre',a.name,b.name],['Color',a.hexColor,b.hexColor],['Posición',a.position,b.position],
-      ['Permisos',a.permissions.toArray().join(', '),b.permissions.toArray().join(', ')]].filter(row=>row[1]!==row[2]);
-    if(changes.length) {
-      fields.Antes=changes.map(row=>row[0]+' · '+row[1]).join('\n');
-      fields.Después=changes.map(row=>row[0]+' · '+row[2]).join('\n');
-    }
-    logEvent(b.guild,item('roleEdit',fields));
-  });
+  c.on(Events.GuildRoleCreate,r=>logEvent(r.guild,roleLog(r)));
+  c.on(Events.GuildRoleDelete,r=>logEvent(r.guild,roleLog(r,undefined,true)));
+  c.on(Events.GuildRoleUpdate,(a,b)=>logEvent(b.guild,roleLog(b,a)));
   c.on(Events.ThreadCreate,t=>logEvent(t.guild,item('threadNew',{Hilo:t.name,Canal:channel(t.parentId)})));
   c.on(Events.ThreadDelete,t=>logEvent(t.guild,item('threadDelete',{Hilo:t.name,ID:t.id})));
   c.on(Events.GuildEmojiCreate,e=>logEvent(e.guild,item('emojiNew',{Emoji:e.name||e.id})));
